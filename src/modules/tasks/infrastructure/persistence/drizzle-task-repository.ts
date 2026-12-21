@@ -24,7 +24,7 @@ import type { Task } from '../../domain/task';
 import type { DateCriteria, TaskCriteria } from '../../domain/task-criteria';
 import { TaskCategoryNotFoundError } from '../../domain/task-errors';
 import { POSITION_STEP } from '../../domain/task-position';
-import type { TaskRepository } from '../../domain/task-repository';
+import type { SourceTaskQuery, TaskRepository } from '../../domain/task-repository';
 import { MANUAL_SOURCE } from '../../domain/task-source';
 import type { TaskStatus } from '../../domain/task-status';
 import { toTask, toTaskRow } from './task.mapper';
@@ -162,5 +162,25 @@ export class DrizzleTaskRepository implements TaskRepository {
       .where(ne(tasks.source, MANUAL_SOURCE))
       .orderBy(tasks.source);
     return rows.map((row) => row.source);
+  }
+
+  async listBySource(query: SourceTaskQuery) {
+    const rows = await this.db
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.source, query.source),
+          query.externalId !== undefined ? eq(tasks.externalId, query.externalId) : undefined,
+          query.status !== undefined ? eq(tasks.status, query.status) : undefined,
+          query.updatedSince ? gte(tasks.updatedAt, query.updatedSince) : undefined,
+          query.after
+            ? sql`(${tasks.updatedAt}, ${tasks.id}) > (${query.after.updatedAt}, ${query.after.id})`
+            : undefined,
+        ),
+      )
+      .orderBy(tasks.updatedAt, tasks.id)
+      .limit(query.limit);
+    return rows.map(toTask);
   }
 }

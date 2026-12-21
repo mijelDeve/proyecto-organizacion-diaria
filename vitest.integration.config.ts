@@ -18,7 +18,12 @@ export default defineConfig({
   test: {
     include: ['src/**/*.integration.test.ts'],
     environment: 'node',
-    env: { DATABASE_URL: TEST_DATABASE_URL, APP_TIMEZONE: 'America/Lima', API_KEYS: '' },
+    env: {
+      DATABASE_URL: TEST_DATABASE_URL,
+      APP_TIMEZONE: 'America/Lima',
+      // Claves de prueba (no son secretas): dos servicios para comprobar el aislamiento
+      API_KEYS: `proyectos:${'p'.repeat(64)},compras:${'c'.repeat(64)}`,
+    },
     globalSetup: ['./src/shared/infrastructure/testing/integration-global-setup.ts'],
     fileParallelism: false,
     testTimeout: 30_000,

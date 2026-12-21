@@ -170,3 +170,35 @@ describe('mover tarea', () => {
     expect(column('in_progress')).toEqual(['A']);
   });
 });
+
+describe('consultas de un servicio', () => {
+  it('pagina por updatedAt e id y solo ve sus tareas', async () => {
+    const { listSourceTasks } = await import('./list-source-tasks');
+    const { getTask } = await import('./get-task');
+    for (let i = 0; i < 5; i++) {
+      clock.advance(1000);
+      await createTask(deps, { title: `P${i}`, externalId: `p-${i}` }, 'proyectos');
+    }
+    const manual = await create('Manual');
+
+    const first = await listSourceTasks(deps, { source: 'proyectos', limit: 2 });
+    expect(first.items.map((t) => t.title)).toEqual(['P0', 'P1']);
+    const second = await listSourceTasks(deps, {
+      source: 'proyectos',
+      limit: 2,
+      after: { updatedAt: new Date(first.next!.updatedAt), id: first.next!.id },
+    });
+    expect(second.items.map((t) => t.title)).toEqual(['P2', 'P3']);
+    const last = await listSourceTasks(deps, {
+      source: 'proyectos',
+      limit: 2,
+      after: { updatedAt: new Date(second.next!.updatedAt), id: second.next!.id },
+    });
+    expect(last.items.map((t) => t.title)).toEqual(['P4']);
+    expect(last.next).toBeNull();
+
+    await expect(getTask(deps, manual.id, { source: 'proyectos' })).rejects.toThrow(
+      TaskNotFoundError,
+    );
+  });
+});

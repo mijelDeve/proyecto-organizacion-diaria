@@ -2,7 +2,7 @@ import type { Task } from '../../domain/task';
 import { matchesCriteria, type TaskCriteria } from '../../domain/task-criteria';
 import { TaskCategoryNotFoundError } from '../../domain/task-errors';
 import { POSITION_STEP } from '../../domain/task-position';
-import type { TaskRepository } from '../../domain/task-repository';
+import type { SourceTaskQuery, TaskRepository } from '../../domain/task-repository';
 import { MANUAL_SOURCE } from '../../domain/task-source';
 import type { TaskStatus } from '../../domain/task-status';
 
@@ -92,5 +92,22 @@ export class InMemoryTaskRepository implements TaskRepository {
 
   async listExternalSources() {
     return [...new Set(this.all().map((t) => t.source))].filter((s) => s !== MANUAL_SOURCE).sort();
+  }
+
+  async listBySource(query: SourceTaskQuery) {
+    const key = (t: Task) => [t.updatedAt.getTime(), t.id] as const;
+    return this.all()
+      .filter(
+        (t) =>
+          t.source === query.source &&
+          (query.externalId === undefined || t.externalId === query.externalId) &&
+          (query.status === undefined || t.status === query.status) &&
+          (query.updatedSince === undefined || t.updatedAt >= query.updatedSince) &&
+          (query.after === undefined ||
+            key(t)[0] > query.after.updatedAt.getTime() ||
+            (key(t)[0] === query.after.updatedAt.getTime() && t.id > query.after.id)),
+      )
+      .sort((a, b) => a.updatedAt.getTime() - b.updatedAt.getTime() || (a.id < b.id ? -1 : 1))
+      .slice(0, query.limit);
   }
 }

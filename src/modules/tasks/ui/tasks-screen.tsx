@@ -34,6 +34,8 @@ function isTyping(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
 
+const REFRESH_INTERVAL_MS = 60_000;
+
 const EMPTY_MESSAGES: Record<TaskFilters['date']['kind'], string> = {
   today: 'Nada pendiente para hoy.',
   tomorrow: 'Nada previsto para mañana.',
@@ -49,7 +51,7 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
   const [formTarget, setFormTarget] = useState<TaskFormTarget | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [, setDragging] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const kanban = filters.view === 'kanban';
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [, startTransition] = useTransition();
@@ -110,6 +112,29 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
       dueDate: defaultDueDate(filters.date, days.today, days.tomorrow),
     });
   }, [wantsNew, searchParams, router, filters.date, days]);
+
+  // Actualización automática (p. ej. tareas creadas por otros servicios): al recuperar el foco y
+  // cada 60 s mientras la página está visible, salvo con un formulario abierto o un arrastre en curso.
+  const paused = formTarget !== null || panelOpen || dragging;
+  const pausedRef = useRef(paused);
+  useEffect(() => {
+    pausedRef.current = paused;
+  });
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== 'visible' || pausedRef.current) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+      router.refresh();
+    };
+    const timer = setInterval(refresh, REFRESH_INTERVAL_MS);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [router]);
 
   // Atajos: N para nueva tarea y / para buscar
   const shortcuts = useRef({ openCreate, focusSearch });

@@ -8,6 +8,11 @@ import { DrizzleCategoryRepository } from '@/modules/categories/infrastructure/p
 import { countTasksByCategory } from '@/modules/tasks/application/count-tasks-by-category';
 import { createTask, type CreateTaskInput } from '@/modules/tasks/application/create-task';
 import { deleteTask } from '@/modules/tasks/application/delete-task';
+import { getTask } from '@/modules/tasks/application/get-task';
+import {
+  listSourceTasks,
+  type ListSourceTasksInput,
+} from '@/modules/tasks/application/list-source-tasks';
 import { listTasks, type ListTasksInput } from '@/modules/tasks/application/list-tasks';
 import { moveTask, type MoveTaskInput } from '@/modules/tasks/application/move-task';
 import type { TaskScope } from '@/modules/tasks/application/task-access';
@@ -38,6 +43,8 @@ export const tasks = {
   move: (input: MoveTaskInput) => moveTask(deps(), input),
   delete: (id: string, scope?: TaskScope) => deleteTask(deps(), id, scope),
   countByCategory: () => countTasksByCategory(deps()),
+  get: (id: string, scope?: TaskScope) => getTask(deps(), id, scope),
+  listForSource: (input: ListSourceTasksInput) => listSourceTasks(deps(), input),
 };
 
 export const categories = {

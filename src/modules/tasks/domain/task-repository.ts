@@ -2,6 +2,18 @@ import type { Task } from './task';
 import type { TaskCriteria } from './task-criteria';
 import type { TaskStatus } from './task-status';
 
+/** Consulta de las tareas de un servicio, ordenadas por (`updatedAt`, `id`). */
+export type SourceTaskQuery = {
+  source: string;
+  externalId?: string;
+  status?: TaskStatus;
+  /** Solo las modificadas desde este instante (incluido). */
+  updatedSince?: Date;
+  /** Paginación por cursor: las posteriores a esta clave. */
+  after?: { updatedAt: Date; id: string };
+  limit: number;
+};
+
 /** Puerto de salida del módulo de tareas. */
 export interface TaskRepository {
   findById(id: string): Promise<Task | null>;
@@ -26,4 +38,5 @@ export interface TaskRepository {
   countByCategory(): Promise<Record<string, number>>;
   /** Orígenes distintos de `manual` que tienen alguna tarea. */
   listExternalSources(): Promise<string[]>;
+  listBySource(query: SourceTaskQuery): Promise<Task[]>;
 }
