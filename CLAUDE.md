@@ -337,15 +337,15 @@ Trabaja en orden. Al cerrar cada fase, ejecuta lint, tipos, arquitectura y las p
 
 ## 13. Terminado cuando
 
-- [ ] Desde un clon limpio, los pasos del README dejan la app funcionando.
-- [ ] Se puede crear una tarea escribiendo solo el título.
-- [ ] Un cambio hecho en una vista aparece en la otra.
-- [ ] El orden y el estado del kanban se conservan al recargar.
-- [ ] Una tarea con fecha de hoy sigue en hoy a las 23:30 en `APP_TIMEZONE`.
-- [ ] Una tarea creada por la API aparece en ambas vistas con su origen, sin recargar a mano.
-- [ ] Enviar dos veces el mismo `externalId`, incluso a la vez, deja una sola tarea.
-- [ ] Sin clave válida la API responde `401`, y un servicio no accede a tareas ajenas.
-- [ ] Eliminar una categoría conserva sus tareas.
-- [ ] Revisado con capturas a 375, 768 y 1280 px, en claro y oscuro, sin desbordes horizontales.
-- [ ] Los e2e cubren crear, editar, completar, mover y eliminar, en tamaño móvil y de escritorio.
-- [ ] Pasan `lint`, `typecheck`, `arch`, `build` y todas las pruebas.
+- [x] Desde un clon limpio, los pasos del README dejan la app funcionando.
+- [x] Se puede crear una tarea escribiendo solo el título.
+- [x] Un cambio hecho en una vista aparece en la otra.
+- [x] El orden y el estado del kanban se conservan al recargar.
+- [x] Una tarea con fecha de hoy sigue en hoy a las 23:30 en `APP_TIMEZONE`.
+- [x] Una tarea creada por la API aparece en ambas vistas con su origen, sin recargar a mano.
+- [x] Enviar dos veces el mismo `externalId`, incluso a la vez, deja una sola tarea.
+- [x] Sin clave válida la API responde `401`, y un servicio no accede a tareas ajenas.
+- [x] Eliminar una categoría conserva sus tareas.
+- [x] Revisado con capturas a 375, 768 y 1280 px, en claro y oscuro, sin desbordes horizontales.
+- [x] Los e2e cubren crear, editar, completar, mover y eliminar, en tamaño móvil y de escritorio.
+- [x] Pasan `lint`, `typecheck`, `arch`, `build` y todas las pruebas.
