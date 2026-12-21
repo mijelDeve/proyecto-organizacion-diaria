@@ -327,7 +327,7 @@ Las pruebas de integración y e2e usan una base de datos separada, nunca la de d
 Trabaja en orden. Al cerrar cada fase, ejecuta lint, tipos, arquitectura y las pruebas existentes, corrige lo que falle y marca la casilla. Continúa sin pedir permiso entre fases y pregunta solo si algo bloquea o contradice este archivo.
 
 - [x] **Fase 1. Base.** Proyecto Next.js, herramientas, Docker Compose, variables de entorno y scripts. Si el generador rechaza la carpeta porque ya contiene este archivo, genera el proyecto en una carpeta temporal y muévelo. **No sobrescribas este `CLAUDE.md`.**
-- [ ] **Fase 2. Dominio y aplicación.** Entidades, puertos y casos de uso de ambos módulos, con pruebas unitarias sobre repositorios en memoria.
+- [x] **Fase 2. Dominio y aplicación.** Entidades, puertos y casos de uso de ambos módulos, con pruebas unitarias sobre repositorios en memoria.
 - [ ] **Fase 3. Persistencia.** Esquemas, migraciones, repositorios, semilla y pruebas de integración con Postgres real.
 - [ ] **Fase 4. Listado.** Layout adaptable, Server Actions, formulario, filtros y vista de listado.
 - [ ] **Fase 5. Categorías.** Pantalla completa de gestión.

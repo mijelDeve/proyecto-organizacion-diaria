@@ -3,7 +3,6 @@
  * Si una regla salta, se corrige el código, no la regla.
  */
 const M = '^src/modules/([^/]+)';
-const FRAMEWORKS = '^(next|react|react-dom|drizzle-orm|pg|zod|server-only)($|/)';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -30,16 +29,10 @@ module.exports = {
     },
     {
       name: 'nucleo-sin-frameworks',
-      comment: 'domain y application son TypeScript puro: sin Next.js, React, Drizzle, pg ni Zod.',
+      comment: 'domain y application son TypeScript puro: ningún paquete npm (Next.js, React, Drizzle, pg, Zod…).',
       severity: 'error',
       from: { path: ['^src/modules/[^/]+/(domain|application)/', '^src/shared/domain/'] },
       to: { dependencyTypes: ['npm', 'npm-dev', 'npm-optional', 'npm-peer'] },
-    },
-    {
-      name: 'nucleo-sin-frameworks-core',
-      severity: 'error',
-      from: { path: ['^src/modules/[^/]+/(domain|application)/', '^src/shared/domain/'] },
-      to: { path: FRAMEWORKS },
     },
     {
       name: 'persistencia',

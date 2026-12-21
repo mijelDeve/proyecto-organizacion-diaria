@@ -1,0 +1,29 @@
+import type { Task } from './task';
+import type { TaskCriteria } from './task-criteria';
+import type { TaskStatus } from './task-status';
+
+/** Puerto de salida del módulo de tareas. */
+export interface TaskRepository {
+  findById(id: string): Promise<Task | null>;
+  findByExternalId(source: string, externalId: string): Promise<Task | null>;
+  list(criteria: TaskCriteria): Promise<Task[]>;
+  /**
+   * Inserta la tarea. Devuelve `duplicate` si ya existe otra con el mismo (`source`, `externalId`).
+   * Lanza `TaskCategoryNotFoundError` si la categoría no existe.
+   */
+  insert(task: Task): Promise<'inserted' | 'duplicate'>;
+  /** Guarda los cambios de una tarea existente. Lanza `TaskCategoryNotFoundError` si la categoría no existe. */
+  save(task: Task): Promise<void>;
+  /** Devuelve `false` si no existía. */
+  delete(id: string): Promise<boolean>;
+  /** Menor posición de la columna, sin contar `excludingId`. `null` si está vacía. */
+  firstPosition(status: TaskStatus, excludingId?: string): Promise<number | null>;
+  /** Renumera la columna de `POSITION_STEP` en `POSITION_STEP`, conservando el orden. */
+  renumberColumn(status: TaskStatus): Promise<void>;
+  /** Ejecuta `work` en una transacción. */
+  transaction<T>(work: (repository: TaskRepository) => Promise<T>): Promise<T>;
+  /** Número de tareas por `categoryId`. */
+  countByCategory(): Promise<Record<string, number>>;
+  /** Orígenes distintos de `manual` que tienen alguna tarea. */
+  listExternalSources(): Promise<string[]>;
+}
