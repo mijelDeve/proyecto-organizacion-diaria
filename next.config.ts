@@ -27,6 +27,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // La especificación del proyecto vive en CLAUDE.md: que `next dev` no genere AGENTS.md
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   serverExternalPackages: ['pg'],
   // `pnpm dev:lan`: permite abrir el servidor de desarrollo desde el móvil por la IP de la red local
   allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.*.*.*', '*.local', '**.ts.net'],

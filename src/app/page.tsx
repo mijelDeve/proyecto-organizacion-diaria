@@ -1,7 +1,21 @@
-export default function TasksPage() {
-  return (
-    <main className="mx-auto max-w-[800px] px-4 py-10">
-      <h1 className="text-2xl font-semibold">Mis Tareas</h1>
-    </main>
-  );
+import { categories, tasks } from '@/composition/container';
+import { parseTaskFilters } from '@/modules/tasks/ui/task-filters';
+import { TasksScreen } from '@/modules/tasks/ui/tasks-screen';
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function TasksPage({ searchParams }: { searchParams: SearchParams }) {
+  const filters = parseTaskFilters(await searchParams);
+  const [board, categoryList] = await Promise.all([
+    tasks.list({
+      date: filters.date,
+      categoryId: filters.categoryId,
+      priority: filters.priority,
+      source: filters.source,
+      search: filters.q,
+      allCompleted: filters.allCompleted,
+    }),
+    categories.list(),
+  ]);
+  return <TasksScreen board={board} categories={categoryList} filters={filters} />;
 }

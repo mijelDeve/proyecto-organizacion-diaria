@@ -1,0 +1,239 @@
+'use client';
+
+import { PlusIcon, SearchIcon } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
+import { toast } from 'sonner';
+import { addDays } from '@/shared/domain/calendar-date';
+import { AppShell, fabClassName } from '@/shared/ui/app-shell';
+import { Button } from '@/shared/ui/components/button';
+import type { TaskBoard } from '../application/list-tasks';
+import type { TaskView } from '../application/task-view';
+import type { TaskStatus } from '../domain/task-status';
+import { setTaskDoneAction } from '../infrastructure/next/task.actions';
+import { formatDay } from './labels';
+import { FiltersPanelButton, TaskFiltersBar } from './task-filters-bar';
+import { defaultDueDate, filtersToQuery, hasPanelFilters, type TaskFilters } from './task-filters';
+import { TaskFormSheet, type TaskFormTarget } from './task-form';
+import { TaskList } from './task-list';
+import type { CategoryOption } from './types';
+
+type TasksScreenProps = {
+  board: TaskBoard;
+  categories: CategoryOption[];
+  filters: TaskFilters;
+};
+
+/** Un atajo no se dispara mientras se escribe en un campo. */
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
+const EMPTY_MESSAGES: Record<TaskFilters['date']['kind'], string> = {
+  today: 'Nada pendiente para hoy.',
+  tomorrow: 'Nada previsto para mañana.',
+  upcoming: 'Nada en los próximos 7 días.',
+  none: 'No hay tareas sin fecha.',
+  all: 'Todavía no tienes tareas.',
+  date: 'Nada previsto para ese día.',
+};
+
+export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [formTarget, setFormTarget] = useState<TaskFormTarget | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const [, startTransition] = useTransition();
+
+  const days = useMemo(
+    () => ({
+      today: board.today,
+      tomorrow: addDays(board.today, 1),
+      yesterday: addDays(board.today, -1),
+    }),
+    [board.today],
+  );
+  const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+
+  // Completar: actualización optimista; si falla, se revierte sola al terminar la transición.
+  const [statusOverrides, overrideStatus] = useOptimistic(
+    new Map<string, TaskStatus>(),
+    (current, change: { id: string; status: TaskStatus }) =>
+      new Map(current).set(change.id, change.status),
+  );
+  const withOverrides = (task: TaskView): TaskView => {
+    const status = statusOverrides.get(task.id);
+    return status ? { ...task, status, overdue: status === 'done' ? false : task.overdue } : task;
+  };
+  const groups = board.groups.map((group) => ({ ...group, tasks: group.tasks.map(withOverrides) }));
+
+  function toggle(task: TaskView, done: boolean) {
+    startTransition(async () => {
+      overrideStatus({ id: task.id, status: done ? 'done' : 'todo' });
+      const result = await setTaskDoneAction(task.id, done);
+      if (!result.ok) toast.error(result.error);
+    });
+  }
+
+  const openCreate = () =>
+    setFormTarget({
+      mode: 'create',
+      dueDate: defaultDueDate(filters.date, days.today, days.tomorrow),
+    });
+  const openEdit = (task: TaskView) => setFormTarget({ mode: 'edit', task });
+
+  const focusSearch = () => {
+    setSearchOpen(true);
+    requestAnimationFrame(() => searchInputRef.current?.focus());
+  };
+
+  // `/?nueva=1` (desde otras pantallas) abre el formulario de creación
+  const wantsNew = searchParams.get('nueva') === '1';
+  useEffect(() => {
+    if (!wantsNew) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('nueva');
+    const query = params.toString();
+    router.replace(query ? `/?${query}` : '/', { scroll: false });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- abre el formulario una sola vez al llegar
+    setFormTarget({
+      mode: 'create',
+      dueDate: defaultDueDate(filters.date, days.today, days.tomorrow),
+    });
+  }, [wantsNew, searchParams, router, filters.date, days]);
+
+  // Atajos: N para nueva tarea y / para buscar
+  const shortcuts = useRef({ openCreate, focusSearch });
+  useEffect(() => {
+    shortcuts.current = { openCreate, focusSearch };
+  });
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isTyping(event.target) || document.querySelector('[role="dialog"], [role="alertdialog"]'))
+        return;
+      if (event.key === 'n' || event.key === 'N') {
+        event.preventDefault();
+        shortcuts.current.openCreate();
+      } else if (event.key === '/') {
+        event.preventDefault();
+        shortcuts.current.focusSearch();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const filtered = Boolean(filters.q) || hasPanelFilters(filters);
+  const clearHref = `/${filtersToQuery({ ...filters, q: undefined, categoryId: undefined, priority: undefined, source: undefined })}`;
+  const todayLabel = formatDay(days.today);
+
+  return (
+    <AppShell
+      current="tasks"
+      primaryAction={
+        <Button onClick={openCreate} className="h-9">
+          <PlusIcon aria-hidden />
+          Nueva tarea
+          <kbd className="bg-primary-foreground/20 ml-1 rounded px-1.5 font-mono text-[11px]">
+            N
+          </kbd>
+        </Button>
+      }
+      fabAction={
+        <button
+          type="button"
+          onClick={openCreate}
+          className={fabClassName}
+          aria-label="Nueva tarea"
+        >
+          <PlusIcon className="size-6" aria-hidden />
+        </button>
+      }
+    >
+      <main className="mx-auto w-full max-w-[800px] px-4 pt-4 pb-8 md:px-6 md:pt-8">
+        <div className="mb-4 flex items-center gap-2">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight">Tareas</h1>
+            <p className="text-muted-foreground text-sm first-letter:uppercase">{todayLabel}</p>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            className="ml-auto size-11 md:hidden"
+            onClick={() => (searchOpen ? setSearchOpen(false) : focusSearch())}
+            aria-label="Buscar"
+            aria-expanded={searchOpen}
+          >
+            <SearchIcon className="size-5" aria-hidden />
+          </Button>
+          <FiltersPanelButton
+            active={hasPanelFilters(filters)}
+            onClick={() => setPanelOpen(true)}
+          />
+        </div>
+
+        <TaskFiltersBar
+          filters={filters}
+          categories={categories}
+          sources={board.sources}
+          today={days.today}
+          searchInputRef={searchInputRef}
+          searchOpen={searchOpen}
+          onSearchOpenChange={setSearchOpen}
+          panelOpen={panelOpen}
+          onPanelOpenChange={setPanelOpen}
+        />
+
+        <div className="mt-6">
+          {groups.length === 0 ? (
+            <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-14 text-center">
+              <p className="text-muted-foreground">
+                {filtered
+                  ? 'Ninguna tarea coincide con los filtros.'
+                  : EMPTY_MESSAGES[filters.date.kind]}
+              </p>
+              {filtered ? (
+                <Button asChild variant="outline" className="h-11">
+                  <Link href={clearHref} replace scroll={false}>
+                    Quitar filtros
+                  </Link>
+                </Button>
+              ) : (
+                <Button onClick={openCreate} className="h-11">
+                  <PlusIcon aria-hidden />
+                  Nueva tarea
+                </Button>
+              )}
+            </div>
+          ) : (
+            <TaskList
+              groups={groups}
+              categories={categoryMap}
+              days={days}
+              allCompletedHref={
+                board.completedLimited
+                  ? `/${filtersToQuery({ ...filters, allCompleted: true })}`
+                  : undefined
+              }
+              onOpen={openEdit}
+              onToggle={toggle}
+            />
+          )}
+        </div>
+      </main>
+
+      <TaskFormSheet
+        target={formTarget}
+        onClose={() => setFormTarget(null)}
+        categories={categories}
+        today={days.today}
+        tomorrow={days.tomorrow}
+      />
+    </AppShell>
+  );
+}
