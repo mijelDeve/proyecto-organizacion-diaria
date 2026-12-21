@@ -26,3 +26,17 @@ export async function closeDatabase(): Promise<void> {
   globalForDb.__misTareasDb = undefined;
   await holder?.pool.end();
 }
+
+/** La base de datos o una transacción abierta: los repositorios funcionan con ambas. */
+export type DatabaseExecutor = Database | Parameters<Parameters<Database['transaction']>[0]>[0];
+
+/** Código de error de Postgres (`23505` = única, `23503` = clave foránea), si lo hay. */
+export function pgErrorCode(error: unknown): string | undefined {
+  // Drizzle envuelve el error del driver en `cause`
+  for (let current = error; current && typeof current === 'object';) {
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) return code;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return undefined;
+}

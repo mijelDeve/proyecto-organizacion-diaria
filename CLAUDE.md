@@ -328,7 +328,7 @@ Trabaja en orden. Al cerrar cada fase, ejecuta lint, tipos, arquitectura y las p
 
 - [x] **Fase 1. Base.** Proyecto Next.js, herramientas, Docker Compose, variables de entorno y scripts. Si el generador rechaza la carpeta porque ya contiene este archivo, genera el proyecto en una carpeta temporal y muévelo. **No sobrescribas este `CLAUDE.md`.**
 - [x] **Fase 2. Dominio y aplicación.** Entidades, puertos y casos de uso de ambos módulos, con pruebas unitarias sobre repositorios en memoria.
-- [ ] **Fase 3. Persistencia.** Esquemas, migraciones, repositorios, semilla y pruebas de integración con Postgres real.
+- [x] **Fase 3. Persistencia.** Esquemas, migraciones, repositorios, semilla y pruebas de integración con Postgres real.
 - [ ] **Fase 4. Listado.** Layout adaptable, Server Actions, formulario, filtros y vista de listado.
 - [ ] **Fase 5. Categorías.** Pantalla completa de gestión.
 - [ ] **Fase 6. Kanban.** Columnas, arrastre, «Mover a…» y orden persistente.
