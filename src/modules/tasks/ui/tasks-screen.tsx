@@ -36,6 +36,10 @@ function isTyping(target: EventTarget | null): boolean {
 
 const REFRESH_INTERVAL_MS = 60_000;
 
+/** Un diálogo o menú abierto (no uno que se está cerrando con su animación). */
+const OPEN_OVERLAY =
+  '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]';
+
 const EMPTY_MESSAGES: Record<TaskFilters['date']['kind'], string> = {
   today: 'Nada pendiente para hoy.',
   tomorrow: 'Nada previsto para mañana.',
@@ -123,7 +127,7 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
   useEffect(() => {
     const refresh = () => {
       if (document.visibilityState !== 'visible' || pausedRef.current) return;
-      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+      if (document.querySelector(OPEN_OVERLAY)) return;
       router.refresh();
     };
     const timer = setInterval(refresh, REFRESH_INTERVAL_MS);
@@ -144,8 +148,7 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTyping(event.target) || document.querySelector('[role="dialog"], [role="alertdialog"]'))
-        return;
+      if (isTyping(event.target) || document.querySelector(OPEN_OVERLAY)) return;
       if (event.key === 'n' || event.key === 'N') {
         event.preventDefault();
         shortcuts.current.openCreate();

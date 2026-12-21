@@ -1,0 +1,210 @@
+import { expect, test } from '@playwright/test';
+import { E2E_API_KEY } from '../playwright.config';
+import {
+  columnTitles,
+  createTask,
+  isMobile,
+  openNewTaskForm,
+  showColumn,
+  taskButton,
+  titleInput,
+  todayInLima,
+  unique,
+} from './helpers';
+
+test('crear con solo el título, editar, completar y eliminar', async ({ page }, testInfo) => {
+  const title = unique('Comprar pan', testInfo);
+  const edited = unique('Comprar pan integral', testInfo);
+  await page.goto('/');
+
+  await createTask(page, title);
+  await expect(
+    page
+      .getByRole('region', { name: 'Hoy' })
+      .getByRole('button', { name: new RegExp(`^${title}`) }),
+  ).toBeVisible();
+
+  // Editar: título y prioridad
+  await taskButton(page, title).click();
+  await titleInput(page).fill(edited);
+  await page.getByRole('dialog').locator('label', { hasText: 'Alta' }).click();
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(taskButton(page, edited)).toContainText('Alta');
+
+  // Completar: pasa a «Completadas» y se conserva al recargar
+  await page.getByRole('checkbox', { name: `Completar «${edited}»` }).click();
+  await expect(
+    page.getByRole('checkbox', { name: `Marcar «${edited}» como pendiente` }),
+  ).toBeChecked();
+  await page.reload();
+  await page.getByText('Completadas').click();
+  await expect(
+    page.getByRole('checkbox', { name: `Marcar «${edited}» como pendiente` }),
+  ).toBeChecked();
+
+  // Desmarcar la devuelve a «Por hacer»
+  await page.getByRole('checkbox', { name: `Marcar «${edited}» como pendiente` }).click();
+  await expect(page.getByRole('checkbox', { name: `Completar «${edited}»` })).not.toBeChecked();
+
+  // Eliminar pide confirmación
+  await taskButton(page, edited).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('se eliminará');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Eliminar' }).click();
+  await expect(taskButton(page, edited)).toHaveCount(0);
+  await page.reload();
+  await expect(taskButton(page, edited)).toHaveCount(0);
+});
+
+test('el título es obligatorio y la fecha se puede quitar', async ({ page }, testInfo) => {
+  const title = unique('Sin fecha', testInfo);
+  await page.goto('/');
+  await openNewTaskForm(page);
+  await page.getByRole('button', { name: 'Crear', exact: true }).click();
+  await expect(page.getByText('Escribe un título.')).toBeVisible();
+  await titleInput(page).fill(title);
+  await page.getByRole('dialog').locator('label', { hasText: 'Sin fecha' }).click();
+  await page.getByRole('button', { name: 'Crear', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Con el filtro «Hoy» no aparece; con «Sin fecha», sí
+  await expect(taskButton(page, title)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Sin fecha' }).click();
+  await expect(taskButton(page, title)).toBeVisible();
+});
+
+test('mover en el kanban con «Mover a…» y conservar estado y orden al recargar', async ({
+  page,
+}, testInfo) => {
+  const first = unique('Kanban uno', testInfo);
+  const second = unique('Kanban dos', testInfo);
+  await page.goto('/');
+  await createTask(page, first);
+  await createTask(page, second);
+
+  await page.goto('/?vista=kanban');
+  await page.getByRole('button', { name: `Mover «${first}» a…` }).click();
+  await page.getByRole('menuitem', { name: 'En progreso' }).click();
+  await showColumn(page, testInfo, 'En progreso');
+  await expect.poll(() => columnTitles(page, 'En progreso')).toContain(first);
+
+  await page.reload();
+  await showColumn(page, testInfo, 'En progreso');
+  expect(await columnTitles(page, 'En progreso')).toContain(first);
+  await showColumn(page, testInfo, 'Por hacer');
+  expect(await columnTitles(page, 'Por hacer')).not.toContain(first);
+
+  // Un cambio en el kanban aparece en el listado
+  await page.getByRole('button', { name: `Mover «${second}» a…` }).click();
+  await page.getByRole('menuitem', { name: 'Hecho' }).click();
+  await showColumn(page, testInfo, 'Hecho');
+  await expect.poll(() => columnTitles(page, 'Hecho')).toContain(second);
+  await page.goto('/');
+  await page.getByText('Completadas').click();
+  await expect(
+    page.getByRole('checkbox', { name: `Marcar «${second}» como pendiente` }),
+  ).toBeChecked();
+});
+
+test('reordenar arrastrando y conservar el orden al recargar', async ({ page }, testInfo) => {
+  const a = unique('Orden A', testInfo);
+  const b = unique('Orden B', testInfo);
+  await page.goto('/');
+  await createTask(page, a);
+  await createTask(page, b); // queda encima de A
+
+  await page.goto('/?vista=kanban');
+  const before = await columnTitles(page, 'Por hacer');
+  expect(before.indexOf(b)).toBeLessThan(before.indexOf(a));
+
+  // Móvil: se arrastra desde el asa. Escritorio: desde la tarjeta.
+  const source = isMobile(testInfo)
+    ? page.getByRole('button', { name: `Reordenar «${b}»` })
+    : taskButton(page, b);
+  const from = (await source.boundingBox())!;
+  const to = (await taskButton(page, a).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 10, { steps: 5 });
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height + 20, { steps: 20 });
+  await page.mouse.up();
+
+  await expect
+    .poll(async () => {
+      const titles = await columnTitles(page, 'Por hacer');
+      return titles.indexOf(a) < titles.indexOf(b);
+    })
+    .toBe(true);
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  const after = await columnTitles(page, 'Por hacer');
+  expect(after.indexOf(a)).toBeLessThan(after.indexOf(b));
+});
+
+test('las tareas creadas por la API aparecen en ambas vistas con su origen, sin recargar', async ({
+  page,
+  request,
+}, testInfo) => {
+  const title = unique('Desde proyectos', testInfo);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Tareas', level: 1 })).toBeVisible();
+
+  const response = await request.post('/api/v1/tasks', {
+    headers: { Authorization: `Bearer ${E2E_API_KEY}` },
+    data: {
+      externalId: `e2e-${testInfo.project.name}`,
+      externalUrl: 'https://proyectos.example.com/1',
+      title,
+      dueDate: todayInLima(),
+    },
+  });
+  expect(response.status()).toBe(201);
+
+  // La página se actualiza sola al recuperar el foco
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(taskButton(page, title)).toBeVisible();
+  await expect(taskButton(page, title)).toContainText('proyectos');
+
+  await taskButton(page, title).click();
+  await expect(page.getByRole('link', { name: /Abrir en proyectos/ })).toHaveAttribute(
+    'href',
+    'https://proyectos.example.com/1',
+  );
+  await page.keyboard.press('Escape');
+
+  await page.goto('/?vista=kanban');
+  expect(await columnTitles(page, 'Por hacer')).toContain(title);
+
+  // Sin clave, 401
+  expect((await request.get('/api/v1/tasks')).status()).toBe(401);
+});
+
+test('atajos de teclado N y /', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'Los atajos son de escritorio');
+  await page.goto('/');
+  // Reintenta hasta que la página esté hidratada y el atajo registrado
+  await expect(async () => {
+    await page.keyboard.press('n');
+    await expect(page.getByRole('dialog', { name: 'Nueva tarea' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  // Mientras se escribe en un campo, los atajos no se disparan
+  await titleInput(page).press('n');
+  await expect(titleInput(page)).toHaveValue('n');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox', { name: 'Buscar por título' })).toBeFocused();
+  await page.keyboard.type('zzz-sin-resultados');
+  await expect(page).toHaveURL(/q=zzz-sin-resultados/);
+  await expect(page.getByText('Ninguna tarea coincide con los filtros.')).toBeVisible();
+});
+
+test('sin desbordes horizontales', async ({ page }) => {
+  for (const path of ['/', '/?vista=kanban', '/?fecha=todas', '/categorias']) {
+    await page.goto(path);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+});

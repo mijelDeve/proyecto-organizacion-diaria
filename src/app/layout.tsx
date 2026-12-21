@@ -8,6 +8,13 @@ export const metadata: Metadata = {
   applicationName: 'Mis Tareas',
   appleWebApp: { capable: true, title: 'Mis Tareas', statusBarStyle: 'default' },
   robots: { index: false, follow: false },
+  icons: {
+    icon: [
+      { url: '/icons/icon.svg', type: 'image/svg+xml' },
+      { url: '/icons/icon-192.png', sizes: '192x192' },
+    ],
+    apple: '/icons/apple-touch-icon.png',
+  },
 };
 
 export const viewport: Viewport = {

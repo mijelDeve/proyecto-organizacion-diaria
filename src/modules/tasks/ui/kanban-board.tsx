@@ -209,20 +209,21 @@ export function KanbanBoard({
     <div className="flex flex-col gap-3">
       {/* Móvil: una sola columna con selector */}
       <div
-        role="tablist"
-        aria-label="Columna"
+        role="group"
+        aria-label="Columna visible"
         className="bg-secondary grid grid-cols-3 gap-1 rounded-xl p-1 md:hidden"
       >
         {TASK_STATUSES.map((status) => (
           <button
             key={status}
             type="button"
-            role="tab"
-            aria-selected={mobileStatus === status}
+            aria-pressed={mobileStatus === status}
             onClick={() => setMobileStatus(status)}
             className={cn(
               'flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm transition-colors duration-150',
-              mobileStatus === status ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground',
+              mobileStatus === status
+                ? 'bg-card dark:bg-input font-medium shadow-sm'
+                : 'text-muted-foreground',
             )}
           >
             {STATUS_LABELS[status]}

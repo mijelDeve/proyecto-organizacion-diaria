@@ -2,7 +2,7 @@
 
 import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { useKeyboardInset } from './use-keyboard-inset';
 import { cn } from './utils';
 
@@ -28,6 +28,7 @@ export function ResponsiveSheet({
   className,
 }: ResponsiveSheetProps) {
   const { inset, height } = useKeyboardInset(open);
+  const contentRef = useRef<HTMLDivElement>(null);
   const style = {
     '--keyboard-inset': `${inset}px`,
     ...(height !== null && { '--visible-height': `${height}px` }),
@@ -38,8 +39,15 @@ export function ResponsiveSheet({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 fixed inset-0 z-50 bg-black/40 duration-200" />
         <DialogPrimitive.Content
+          ref={contentRef}
           style={style}
-          aria-describedby={description ? undefined : undefined}
+          // Al cerrar, devuelve el foco a donde estaba, salvo que el usuario ya lo haya llevado a otro sitio
+          onCloseAutoFocus={(event) => {
+            const active = document.activeElement;
+            if (active && active !== document.body && !contentRef.current?.contains(active)) {
+              event.preventDefault();
+            }
+          }}
           className={cn(
             'bg-card text-card-foreground fixed z-50 flex flex-col shadow-lg outline-none',
             // Móvil: panel inferior por encima del teclado

@@ -333,7 +333,7 @@ Trabaja en orden. Al cerrar cada fase, ejecuta lint, tipos, arquitectura y las p
 - [x] **Fase 5. Categorías.** Pantalla completa de gestión.
 - [x] **Fase 6. Kanban.** Columnas, arrastre, «Mover a…» y orden persistente.
 - [x] **Fase 7. API.** Autenticación por clave, endpoints, etiqueta y filtro de origen, actualización automática, pruebas de integración y `docs/api.md`.
-- [ ] **Fase 8. Pulido.** Modo oscuro, estados vacíos, carga y error, accesibilidad, manifest, e2e y README.
+- [x] **Fase 8. Pulido.** Modo oscuro, estados vacíos, carga y error, accesibilidad, manifest, e2e y README.
 
 ## 13. Terminado cuando
 

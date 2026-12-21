@@ -32,7 +32,7 @@ export function ViewSwitch({
               'inline-flex items-center justify-center gap-1.5 rounded-md text-sm transition-colors duration-150',
               compact ? 'size-10' : 'h-8 px-3',
               active
-                ? 'bg-card text-foreground font-medium shadow-sm'
+                ? 'bg-card dark:bg-input text-foreground font-medium shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
