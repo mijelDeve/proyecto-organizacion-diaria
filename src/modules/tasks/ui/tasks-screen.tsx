@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { addDays } from '@/shared/domain/calendar-date';
 import { AppShell, fabClassName } from '@/shared/ui/app-shell';
 import { Button } from '@/shared/ui/components/button';
+import { cn } from '@/shared/ui/utils';
 import type { TaskBoard } from '../application/list-tasks';
 import type { TaskView } from '../application/task-view';
 import type { TaskStatus } from '../domain/task-status';
@@ -16,7 +17,9 @@ import { formatDay } from './labels';
 import { FiltersPanelButton, TaskFiltersBar } from './task-filters-bar';
 import { defaultDueDate, filtersToQuery, hasPanelFilters, type TaskFilters } from './task-filters';
 import { TaskFormSheet, type TaskFormTarget } from './task-form';
+import { KanbanBoard } from './kanban-board';
 import { TaskList } from './task-list';
+import { ViewSwitch } from './view-switch';
 import type { CategoryOption } from './types';
 
 type TasksScreenProps = {
@@ -46,6 +49,8 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
   const [formTarget, setFormTarget] = useState<TaskFormTarget | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [, setDragging] = useState(false);
+  const kanban = filters.view === 'kanban';
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [, startTransition] = useTransition();
 
@@ -135,6 +140,7 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
   return (
     <AppShell
       current="tasks"
+      headerActions={<ViewSwitch filters={filters} />}
       primaryAction={
         <Button onClick={openCreate} className="h-9">
           <PlusIcon aria-hidden />
@@ -155,16 +161,24 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
         </button>
       }
     >
-      <main className="mx-auto w-full max-w-[800px] px-4 pt-4 pb-8 md:px-6 md:pt-8">
+      <main
+        className={cn(
+          'mx-auto w-full px-4 pt-4 pb-8 md:px-6 md:pt-8',
+          kanban ? 'max-w-6xl' : 'max-w-[800px]',
+        )}
+      >
         <div className="mb-4 flex items-center gap-2">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight">Tareas</h1>
             <p className="text-muted-foreground text-sm first-letter:uppercase">{todayLabel}</p>
           </div>
+          <div className="ml-auto md:hidden">
+            <ViewSwitch filters={filters} compact />
+          </div>
           <Button
             type="button"
             variant="ghost"
-            className="ml-auto size-11 md:hidden"
+            className="size-11 md:hidden"
             onClick={() => (searchOpen ? setSearchOpen(false) : focusSearch())}
             aria-label="Buscar"
             aria-expanded={searchOpen}
@@ -210,6 +224,14 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
                 </Button>
               )}
             </div>
+          ) : kanban ? (
+            <KanbanBoard
+              columns={board.columns}
+              categories={categoryMap}
+              days={days}
+              onOpen={openEdit}
+              onDraggingChange={setDragging}
+            />
           ) : (
             <TaskList
               groups={groups}
@@ -223,6 +245,14 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
               onOpen={openEdit}
               onToggle={toggle}
             />
+          )}
+          {kanban && board.completedLimited && groups.length > 0 && (
+            <Link
+              href={`/${filtersToQuery({ ...filters, allCompleted: true })}`}
+              className="text-muted-foreground hover:text-foreground mt-4 inline-flex min-h-11 items-center px-2 text-sm underline-offset-4 hover:underline"
+            >
+              Ver todas las completadas
+            </Link>
           )}
         </div>
       </main>
