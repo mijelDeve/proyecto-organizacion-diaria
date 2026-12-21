@@ -29,7 +29,8 @@ module.exports = {
     },
     {
       name: 'nucleo-sin-frameworks',
-      comment: 'domain y application son TypeScript puro: ningún paquete npm (Next.js, React, Drizzle, pg, Zod…).',
+      comment:
+        'domain y application son TypeScript puro: ningún paquete npm (Next.js, React, Drizzle, pg, Zod…).',
       severity: 'error',
       from: { path: ['^src/modules/[^/]+/(domain|application)/', '^src/shared/domain/'] },
       to: { dependencyTypes: ['npm', 'npm-dev', 'npm-optional', 'npm-peer'] },
@@ -90,7 +91,8 @@ module.exports = {
     },
     {
       name: 'ui-compartida',
-      comment: 'shared/ui no conoce los módulos ni la infraestructura (solo tipos y constantes de shared/domain).',
+      comment:
+        'shared/ui no conoce los módulos ni la infraestructura (solo tipos y constantes de shared/domain).',
       severity: 'error',
       from: { path: '^src/shared/ui/' },
       to: { path: '^src/', pathNot: ['^src/shared/(ui|domain)/'] },

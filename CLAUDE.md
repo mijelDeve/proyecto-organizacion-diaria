@@ -330,7 +330,7 @@ Trabaja en orden. Al cerrar cada fase, ejecuta lint, tipos, arquitectura y las p
 - [x] **Fase 2. Dominio y aplicación.** Entidades, puertos y casos de uso de ambos módulos, con pruebas unitarias sobre repositorios en memoria.
 - [x] **Fase 3. Persistencia.** Esquemas, migraciones, repositorios, semilla y pruebas de integración con Postgres real.
 - [x] **Fase 4. Listado.** Layout adaptable, Server Actions, formulario, filtros y vista de listado.
-- [ ] **Fase 5. Categorías.** Pantalla completa de gestión.
+- [x] **Fase 5. Categorías.** Pantalla completa de gestión.
 - [ ] **Fase 6. Kanban.** Columnas, arrastre, «Mover a…» y orden persistente.
 - [ ] **Fase 7. API.** Autenticación por clave, endpoints, etiqueta y filtro de origen, actualización automática, pruebas de integración y `docs/api.md`.
 - [ ] **Fase 8. Pulido.** Modo oscuro, estados vacíos, carga y error, accesibilidad, manifest, e2e y README.
