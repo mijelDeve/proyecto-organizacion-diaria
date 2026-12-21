@@ -1,18 +1,22 @@
 name: mis-tareas
 
+# Desarrollo: `pnpm db:up` levanta solo la base de datos.
+# Servidor: `docker compose up -d --build` levanta la base de datos y la aplicación.
+# Las variables se leen del archivo .env de esta carpeta (ver .env.example).
+
 services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: tareas
-      POSTGRES_PASSWORD: tareas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tareas}
       POSTGRES_DB: tareas
     volumes:
       - pgdata:/var/lib/postgresql/data
       # Crea la base de datos de pruebas la primera vez que arranca el contenedor
       - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
-    # Solo accesible desde esta máquina
+    # Solo accesible desde esta máquina (desarrollo, pruebas y copias con pg_dump)
     ports:
       - '127.0.0.1:${DB_PORT:-5482}:5432'
     healthcheck:
@@ -20,6 +24,23 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  app:
+    build: .
+    image: mis-tareas:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://tareas:${POSTGRES_PASSWORD:-tareas}@db:5432/tareas
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Lima}
+      API_KEYS: ${API_KEYS:-}
+      TZ: ${APP_TIMEZONE:-America/Lima}
+    # La aplicación no tiene login: por defecto solo se publica en 127.0.0.1.
+    # Pon APP_BIND con la IP de tu VPN (por ejemplo, la de Tailscale) o deja un proxy con contraseña delante.
+    ports:
+      - '${APP_BIND:-127.0.0.1}:${APP_PORT:-3300}:3000'
 
 volumes:
   pgdata:

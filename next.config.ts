@@ -27,6 +27,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // La imagen de Docker usa el servidor autónomo (ver Dockerfile); en local se sigue usando `next start`
+  output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
   // La especificación del proyecto vive en CLAUDE.md: que `next dev` no genere AGENTS.md
   agentRules: false,
   experimental: { agentUpgrade: false },

@@ -53,7 +53,49 @@ pnpm dev:lan      # escucha en 0.0.0.0:3300
 
 Abre `http://<IP-de-tu-equipo>:3300` en el móvil. Desde el navegador puedes **añadirla a la pantalla de inicio**: tiene manifest e iconos (no funciona sin conexión).
 
-### Producción
+## Despliegue en un servidor con Docker
+
+El `Dockerfile` construye la imagen de la aplicación y `docker-compose.yml` la levanta junto con PostgreSQL 17. Al arrancar, el contenedor aplica las migraciones pendientes. En la primera instalación también crea las categorías iniciales. El servidor solo necesita Docker con Docker Compose: no hacen falta Node.js ni pnpm.
+
+1. Copia el proyecto al servidor, por ejemplo con `git clone`.
+2. Crea el archivo `.env` en esa carpeta:
+
+   ```bash
+   POSTGRES_PASSWORD=<contraseña larga>           # openssl rand -hex 24
+   APP_TIMEZONE=America/Lima
+   API_KEYS=proyectos:<clave>                     # openssl rand -hex 32; vacío = API desactivada
+   APP_BIND=<IP de Tailscale del servidor>        # por defecto 127.0.0.1
+   APP_PORT=3300
+   ```
+
+   Define `POSTGRES_PASSWORD` **antes del primer arranque**: PostgreSQL la guarda en el volumen y cambiarla después en `.env` no la cambia en la base de datos.
+
+3. Levanta todo:
+
+   ```bash
+   docker compose up -d --build
+   docker compose logs -f app      # «Migraciones aplicadas.» y «Ready»
+   ```
+
+La aplicación queda en `http://<APP_BIND>:<APP_PORT>`. PostgreSQL solo se publica en `127.0.0.1:5482` del servidor y los datos viven en el volumen `mis-tareas_pgdata`.
+
+Por seguridad, la aplicación se publica por defecto solo en `127.0.0.1`. Elige una de estas opciones:
+
+- **VPN (recomendado):** pon en `APP_BIND` la IP de Tailscale del servidor y abre la app desde tus dispositivos conectados a la VPN.
+- **Proxy con contraseña:** deja `127.0.0.1` y pon delante Caddy o Nginx con HTTPS y autenticación básica.
+
+No uses `APP_BIND=0.0.0.0` en un servidor con IP pública.
+
+Tareas habituales:
+
+```bash
+git pull && docker compose up -d --build                                       # actualizar (aplica las migraciones nuevas)
+docker compose exec db pg_dump -U tareas tareas > copia-$(date +%F).sql        # copia de seguridad
+docker compose exec -T db psql -U tareas tareas < copia.sql                    # restaurar en una base vacía
+docker compose down                                                            # detener (conserva los datos)
+```
+
+### Sin Docker
 
 ```bash
 pnpm build

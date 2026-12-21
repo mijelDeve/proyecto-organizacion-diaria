@@ -21,6 +21,7 @@ const config = [
   {
     ignores: [
       '.next/**',
+      'dist/**',
       'node_modules/**',
       'drizzle/**',
       'playwright-report/**',
