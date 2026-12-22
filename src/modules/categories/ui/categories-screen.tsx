@@ -63,7 +63,7 @@ export function CategoriesScreen({ categories, taskCounts }: CategoriesScreenPro
                   <button
                     type="button"
                     onClick={() => setTarget({ mode: 'edit', category, taskCount: count })}
-                    className="hover:bg-accent/50 flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 first:rounded-t-xl last:rounded-b-xl"
+                    className="hover:bg-accent/50 press-surface flex min-h-14 w-full items-center gap-3 px-4 text-left first:rounded-t-xl last:rounded-b-xl"
                   >
                     <CategoryDot color={category.color} className="size-3" />
                     <span className="min-w-0 flex-1 truncate font-medium">{category.name}</span>

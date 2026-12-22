@@ -4,6 +4,7 @@ import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { useKeyboardInset } from './use-keyboard-inset';
+import { useSwipeToDismiss } from './use-swipe-to-dismiss';
 import { cn } from './utils';
 
 type ResponsiveSheetProps = {
@@ -29,6 +30,7 @@ export function ResponsiveSheet({
 }: ResponsiveSheetProps) {
   const { inset, height } = useKeyboardInset(open);
   const contentRef = useRef<HTMLDivElement>(null);
+  const swipe = useSwipeToDismiss(contentRef, () => onOpenChange(false));
   const style = {
     '--keyboard-inset': `${inset}px`,
     ...(height !== null && { '--visible-height': `${height}px` }),
@@ -52,14 +54,25 @@ export function ResponsiveSheet({
             'bg-card text-card-foreground fixed z-50 flex flex-col shadow-lg outline-none',
             // Móvil: panel inferior por encima del teclado
             'inset-x-0 bottom-(--keyboard-inset) max-h-[calc(var(--visible-height,100dvh)-0.75rem)] rounded-t-2xl border-t',
-            'data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom duration-200',
+            // Entra con la curva de los paneles de iOS y sale algo más rápido de lo que entra
+            'data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom',
+            'ease-(--ease-drawer) data-[state=closed]:duration-200 data-[state=open]:duration-300',
             // Escritorio: diálogo centrado
             'md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:max-h-[85dvh] md:w-full md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:border',
-            'md:data-[state=open]:slide-in-from-bottom-0 md:data-[state=open]:zoom-in-95 md:data-[state=closed]:slide-out-to-bottom-0 md:data-[state=closed]:zoom-out-95',
+            'md:data-[state=open]:slide-in-from-bottom-0 md:data-[state=open]:fade-in-0 md:data-[state=open]:zoom-in-95 md:data-[state=closed]:slide-out-to-bottom-0 md:data-[state=closed]:fade-out-0 md:data-[state=closed]:zoom-out-95',
+            'md:ease-(--ease-snappy) md:data-[state=closed]:duration-150 md:data-[state=open]:duration-200',
             className,
           )}
         >
-          <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-3 pb-2 md:px-6 md:pt-5">
+          {/* Móvil: la cabecera es la zona de arrastre para cerrar deslizando hacia abajo */}
+          <div
+            {...swipe}
+            className="relative flex shrink-0 touch-none items-center justify-between gap-2 px-4 pt-5 pb-2 select-none md:touch-auto md:px-6 md:pt-5 md:select-auto"
+          >
+            <span
+              aria-hidden
+              className="bg-border absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full md:hidden"
+            />
             <div className="min-w-0">
               <DialogPrimitive.Title className="text-lg font-semibold">
                 {title}
@@ -75,7 +88,7 @@ export function ResponsiveSheet({
               )}
             </div>
             <DialogPrimitive.Close
-              className="text-muted-foreground hover:bg-accent hover:text-foreground -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors"
+              className="text-muted-foreground hover:bg-accent hover:text-foreground pressable active:bg-accent -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full"
               aria-label="Cerrar"
             >
               <XIcon className="size-5" />

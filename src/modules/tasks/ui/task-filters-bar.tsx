@@ -31,7 +31,7 @@ const href = (filters: TaskFilters) => `/${filtersToQuery(filters)}`;
 
 const chipClass = (active: boolean) =>
   cn(
-    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors duration-150',
+    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm whitespace-nowrap pressable',
     'max-md:h-11',
     active
       ? 'border-foreground bg-foreground text-background font-medium'

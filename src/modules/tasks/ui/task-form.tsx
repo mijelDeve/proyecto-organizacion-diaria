@@ -92,7 +92,7 @@ function ChoiceChip({
   return (
     <label
       className={cn(
-        'has-focus-visible:ring-ring relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors duration-150 select-none has-focus-visible:ring-2',
+        'has-focus-visible:ring-ring pressable relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm select-none has-focus-visible:ring-2',
         checked
           ? 'border-primary bg-primary/10 text-foreground font-medium'
           : 'text-muted-foreground hover:bg-accent',

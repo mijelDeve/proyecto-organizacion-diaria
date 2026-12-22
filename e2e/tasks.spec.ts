@@ -208,3 +208,33 @@ test('sin desbordes horizontales', async ({ page }) => {
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
 });
+
+test('el panel inferior se cierra deslizando hacia abajo', async ({ page }, testInfo) => {
+  test.skip(!isMobile(testInfo), 'El panel inferior es de móvil');
+  await page.goto('/');
+  await openNewTaskForm(page);
+  const dialog = page.getByRole('dialog', { name: 'Nueva tarea' });
+  // Espera a que termine de entrar para medir la cabecera en su sitio
+  await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  const box = (await dialog.getByRole('heading', { name: 'Nueva tarea' }).boundingBox())!;
+  const x = box.x + box.width + 40;
+  const y = box.y + box.height / 2;
+
+  // Un arrastre corto y lento no lo cierra: vuelve a su sitio
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) {
+    await page.mouse.move(x, y + i * 5);
+    await page.waitForTimeout(40);
+  }
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+  await page.waitForTimeout(300); // deja que vuelva a su sitio
+
+  // Un gesto rápido sí lo cierra, aunque sea corto
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 80, { steps: 2 });
+  await page.mouse.up();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});

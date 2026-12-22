@@ -85,7 +85,7 @@ export function AppShell({
                 href={item.href}
                 aria-current={current === item.section ? 'page' : undefined}
                 className={cn(
-                  'text-muted-foreground flex h-full flex-col items-center justify-center gap-0.5 text-xs transition-colors',
+                  'text-muted-foreground pressable flex h-full flex-col items-center justify-center gap-0.5 text-xs',
                   current === item.section && 'text-primary font-medium',
                 )}
               >
@@ -102,4 +102,4 @@ export function AppShell({
 
 /** Estilo del botón central «+» de la barra inferior. */
 export const fabClassName =
-  'bg-primary text-primary-foreground inline-flex size-12 items-center justify-center rounded-full shadow-md transition-transform active:scale-95';
+  'bg-primary text-primary-foreground inline-flex size-12 items-center justify-center rounded-full shadow-md pressable';

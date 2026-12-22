@@ -19,7 +19,7 @@ export function TaskRow({ task, category, days, showDate, onOpen, onToggle }: Ta
   const isDone = task.status === 'done';
   return (
     <li className="hover:bg-accent/50 flex items-start rounded-lg transition-colors duration-150">
-      <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+      <label className="pressable flex size-11 shrink-0 cursor-pointer items-center justify-center">
         <Checkbox
           checked={isDone}
           onCheckedChange={(checked) => onToggle(task, checked === true)}
@@ -32,7 +32,7 @@ export function TaskRow({ task, category, days, showDate, onOpen, onToggle }: Ta
       <button
         type="button"
         onClick={() => onOpen(task)}
-        className="min-w-0 flex-1 rounded-md py-2.5 pr-3 text-left"
+        className="press-surface min-w-0 flex-1 rounded-md py-2.5 pr-3 text-left"
       >
         <span
           className={cn(

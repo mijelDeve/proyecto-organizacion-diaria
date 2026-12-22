@@ -164,7 +164,7 @@ function CategoryFormBody({
                 <label
                   key={value}
                   title={COLOR_LABELS[value]}
-                  className="has-focus-visible:ring-ring relative inline-flex size-11 cursor-pointer items-center justify-center rounded-full has-focus-visible:ring-2"
+                  className="has-focus-visible:ring-ring pressable relative inline-flex size-11 cursor-pointer items-center justify-center rounded-full has-focus-visible:ring-2"
                 >
                   <input
                     type="radio"

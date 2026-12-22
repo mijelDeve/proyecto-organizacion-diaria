@@ -29,7 +29,7 @@ export function ViewSwitch({
             aria-current={active ? 'page' : undefined}
             aria-label={compact ? `Vista ${label.toLowerCase()}` : undefined}
             className={cn(
-              'inline-flex items-center justify-center gap-1.5 rounded-md text-sm transition-colors duration-150',
+              'pressable inline-flex items-center justify-center gap-1.5 rounded-md text-sm',
               compact ? 'size-10' : 'h-8 px-3',
               active
                 ? 'bg-card dark:bg-input text-foreground font-medium shadow-sm'

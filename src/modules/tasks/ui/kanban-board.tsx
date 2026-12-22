@@ -220,7 +220,7 @@ export function KanbanBoard({
             aria-pressed={mobileStatus === status}
             onClick={() => setMobileStatus(status)}
             className={cn(
-              'flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm transition-colors duration-150',
+              'pressable flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm',
               mobileStatus === status
                 ? 'bg-card dark:bg-input font-medium shadow-sm'
                 : 'text-muted-foreground',
@@ -411,7 +411,7 @@ function SortableCard({
               : listeners)}
             aria-label={`Reordenar «${task.title}»`}
             aria-roledescription="tarea arrastrable"
-            className="text-muted-foreground hover:text-foreground -ml-1 inline-flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md active:cursor-grabbing md:size-8"
+            className="text-muted-foreground hover:text-foreground pressable -ml-1 inline-flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md active:cursor-grabbing md:size-8"
           >
             <GripVerticalIcon className="size-4" aria-hidden />
           </button>
@@ -420,7 +420,7 @@ function SortableCard({
         menu={
           <DropdownMenu>
             <DropdownMenuTrigger
-              className="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex size-11 shrink-0 items-center justify-center rounded-md md:size-8"
+              className="text-muted-foreground hover:bg-accent hover:text-foreground pressable active:bg-accent inline-flex size-11 shrink-0 items-center justify-center rounded-md md:size-8"
               aria-label={`Mover «${task.title}» a…`}
             >
               <ArrowRightLeftIcon className="size-4" aria-hidden />
@@ -468,7 +468,11 @@ function CardBody({
           <GripVerticalIcon className="text-muted-foreground size-4" aria-hidden />
         </span>
       )}
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 rounded-md py-1.5 text-left">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="press-surface min-w-0 flex-1 rounded-md px-1 py-1.5 text-left"
+      >
         <span
           className={cn(
             'block text-[15px] leading-snug font-medium break-words',
