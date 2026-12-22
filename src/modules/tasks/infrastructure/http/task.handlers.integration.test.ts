@@ -229,12 +229,45 @@ describe('API v1: tareas', () => {
   it('las tareas creadas por la API aparecen en el listado de la interfaz con su origen', async () => {
     await create({ externalId: 'ui-1', title: 'Visible en la interfaz', dueDate: null });
     const board = await tasks.list({ date: { kind: 'all' } });
-    expect(board.sources).toEqual(['proyectos']);
+    expect(board.sources).toEqual([{ source: 'proyectos', groups: [] }]);
     const task = board.groups
       .flatMap((g) => g.tasks)
       .find((t) => t.title === 'Visible en la interfaz');
     expect(task).toMatchObject({ source: 'proyectos', status: 'todo' });
     expect(board.columns.todo.map((t) => t.title)).toContain('Visible en la interfaz');
+  });
+});
+
+describe('API v1: grupo de origen', () => {
+  it('guarda el proyecto como grupo, lo cambia con PATCH y se puede filtrar por él', async () => {
+    const web = await create({ externalId: 'g-1', title: 'Maqueta', sourceGroup: 'Rediseño web' });
+    expect(web.status).toBe(201);
+    expect(web.body.data.sourceGroup).toBe('Rediseño web');
+    await create({ externalId: 'g-2', title: 'Fotos', sourceGroup: 'Tienda' });
+    await create({ externalId: 'g-3', title: 'Sin grupo' });
+
+    const largo = await create({ externalId: 'g-4', title: 'x', sourceGroup: 'x'.repeat(81) });
+    expect(largo.status).toBe(400);
+    expect(largo.body.error.fields).toHaveProperty('sourceGroup');
+
+    const renombrada = await patchTaskHandler(
+      request('PATCH', `/tasks/${web.body.data.id}`, PROYECTOS, {
+        sourceGroup: 'Rediseño del sitio',
+      }),
+      web.body.data.id,
+    );
+    expect((await renombrada.json()).data.sourceGroup).toBe('Rediseño del sitio');
+
+    const board = await tasks.list({ date: { kind: 'all' } });
+    expect(board.sources).toEqual([
+      { source: 'proyectos', groups: ['Rediseño del sitio', 'Tienda'] },
+    ]);
+    const filtrado = await tasks.list({
+      date: { kind: 'all' },
+      source: 'proyectos',
+      sourceGroup: 'Tienda',
+    });
+    expect(filtrado.groups.flatMap((g) => g.tasks).map((t) => t.title)).toEqual(['Fotos']);
   });
 });
 

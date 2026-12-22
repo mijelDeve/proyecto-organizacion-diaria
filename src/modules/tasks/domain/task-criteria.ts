@@ -19,6 +19,8 @@ export type TaskCriteria = {
   categoryId?: string;
   priority?: TaskPriority;
   source?: string;
+  /** Grupo dentro del origen (por ejemplo, un proyecto). Solo junto con `source`. */
+  sourceGroup?: string;
   /** Texto a buscar en el título, sin distinguir mayúsculas. */
   search?: string;
 };
@@ -58,6 +60,7 @@ export function matchesCriteria(task: Task, criteria: TaskCriteria): boolean {
   if (criteria.categoryId !== undefined && task.categoryId !== criteria.categoryId) return false;
   if (criteria.priority !== undefined && task.priority !== criteria.priority) return false;
   if (criteria.source !== undefined && task.source !== criteria.source) return false;
+  if (criteria.sourceGroup !== undefined && task.sourceGroup !== criteria.sourceGroup) return false;
   if (criteria.search && !task.title.toLowerCase().includes(criteria.search.toLowerCase())) {
     return false;
   }

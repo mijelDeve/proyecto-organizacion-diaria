@@ -41,6 +41,15 @@ services:
     # Pon APP_BIND con la IP de tu VPN (por ejemplo, la de Tailscale) o deja un proxy con contraseña delante.
     ports:
       - '${APP_BIND:-127.0.0.1}:${APP_PORT:-3300}:3000'
+    networks:
+      default:
+      # Red para otros servicios del servidor (Proyectos) que usan la API: llegan a http://mis-tareas:3000
+      api:
+        aliases: [mis-tareas]
+
+networks:
+  api:
+    name: mis-tareas-api
 
 volumes:
   pgdata:

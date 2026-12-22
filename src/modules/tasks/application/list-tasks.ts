@@ -2,7 +2,7 @@ import { addDays, startOfDayIn, type CalendarDate } from '@/shared/domain/calend
 import { today as todayOf, type Clock } from '@/shared/domain/clock';
 import type { DateCriteria, TaskCriteria } from '../domain/task-criteria';
 import { PRIORITY_RANK, type TaskPriority } from '../domain/task-priority';
-import type { TaskRepository } from '../domain/task-repository';
+import type { ExternalSource, TaskRepository } from '../domain/task-repository';
 import { TASK_STATUSES, type TaskStatus } from '../domain/task-status';
 import { toTaskView, type TaskView } from './task-view';
 
@@ -20,6 +20,7 @@ export type ListTasksInput = {
   categoryId?: string;
   priority?: TaskPriority;
   source?: string;
+  sourceGroup?: string;
   search?: string;
   /** Muestra todas las completadas en «Todas» y «Sin fecha». */
   allCompleted?: boolean;
@@ -41,8 +42,8 @@ export type TaskBoard = {
   columns: Record<TaskStatus, TaskView[]>;
   /** Las completadas se limitan a los últimos 7 días (se ofrece «Ver todas las completadas»). */
   completedLimited: boolean;
-  /** Orígenes distintos de `manual` con alguna tarea (para el filtro de origen). */
-  sources: string[];
+  /** Orígenes distintos de `manual` con alguna tarea y sus grupos (para el filtro de origen). */
+  sources: ExternalSource[];
 };
 
 export type ListTasksDeps = { tasks: TaskRepository; clock: Clock };
@@ -124,6 +125,7 @@ export async function listTasks(
     categoryId: input.categoryId,
     priority: input.priority,
     source: input.source,
+    sourceGroup: input.source ? input.sourceGroup : undefined,
     search: input.search?.trim() || undefined,
   };
 

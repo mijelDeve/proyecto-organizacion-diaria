@@ -13,6 +13,8 @@ export type TaskFilters = {
   categoryId?: string;
   priority?: TaskPriority;
   source?: string;
+  /** Grupo dentro del origen (por ejemplo, un proyecto). Solo junto con `source`. */
+  sourceGroup?: string;
   q?: string;
   allCompleted: boolean;
 };
@@ -49,6 +51,9 @@ export function parseTaskFilters(params: RawParams): TaskFilters {
   const categoryId = read(params, 'categoria');
   const priority = read(params, 'prioridad');
   const source = read(params, 'origen');
+  const validSource =
+    source && (source === 'manual' || SOURCE_PATTERN.test(source)) ? source : undefined;
+  const group = read(params, 'grupo')?.trim().slice(0, 80);
   const q = read(params, 'q')?.trim().slice(0, 200);
 
   return {
@@ -56,7 +61,8 @@ export function parseTaskFilters(params: RawParams): TaskFilters {
     date,
     categoryId: categoryId && UUID.test(categoryId) ? categoryId.toLowerCase() : undefined,
     priority: priority && isTaskPriority(priority) ? priority : undefined,
-    source: source && (source === 'manual' || SOURCE_PATTERN.test(source)) ? source : undefined,
+    source: validSource,
+    sourceGroup: validSource && validSource !== 'manual' && group ? group : undefined,
     q: q || undefined,
     allCompleted: read(params, 'completadas') === 'todas',
   };
@@ -74,6 +80,7 @@ export function filtersToQuery(filters: TaskFilters): string {
   if (filters.categoryId) params.set('categoria', filters.categoryId);
   if (filters.priority) params.set('prioridad', filters.priority);
   if (filters.source) params.set('origen', filters.source);
+  if (filters.source && filters.sourceGroup) params.set('grupo', filters.sourceGroup);
   if (filters.q) params.set('q', filters.q);
   if (filters.allCompleted) params.set('completadas', 'todas');
   const query = params.toString();

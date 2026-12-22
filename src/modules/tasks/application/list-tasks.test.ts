@@ -113,6 +113,6 @@ describe('agrupación del listado y columnas del kanban', () => {
     expect(board.groups[0]!.tasks[0]!.overdue).toBe(true);
     expect(board.columns.todo.map((t) => t.title)[0]).toBe('Vencida');
     expect(board.columns.done).toHaveLength(2);
-    expect(board.sources).toEqual(['proyectos']);
+    expect(board.sources).toEqual([{ source: 'proyectos', groups: [] }]);
   });
 });

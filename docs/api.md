@@ -41,25 +41,27 @@ Las claves se comparan en tiempo constante y nunca se registran en los logs.
   "source": "proyectos",
   "externalId": "proyecto-12-tarea-45",
   "externalUrl": "https://proyectos.example.com/12/tareas/45",
+  "sourceGroup": "Rediseño web",
   "createdAt": "2026-12-21T15:04:05.123Z",
   "updatedAt": "2026-12-21T15:04:05.123Z"
 }
 ```
 
-| Campo                    | Tipo                          | Reglas                                                                                    |
-| ------------------------ | ----------------------------- | ----------------------------------------------------------------------------------------- |
-| `id`                     | UUID                          | Lo asigna Mis Tareas.                                                                     |
-| `title`                  | texto                         | Obligatorio al crear. De 1 a 200 caracteres; se quitan los espacios sobrantes.            |
-| `description`            | texto o `null`                | Máximo 2000 caracteres.                                                                   |
-| `status`                 | `todo`, `in_progress`, `done` | Por defecto `todo`. Una tarea que cambia de estado va al inicio de la columna de destino. |
-| `priority`               | `low`, `medium`, `high`       | Por defecto `medium`.                                                                     |
-| `dueDate`                | `YYYY-MM-DD` o `null`         | Un día de calendario, no un instante.                                                     |
-| `categoryId`             | UUID o `null`                 | Debe existir (ver `GET /categories`).                                                     |
-| `completedAt`            | ISO 8601 o `null`             | Se asigna al pasar a `done` y vuelve a `null` al salir. Solo lectura.                     |
-| `source`                 | texto                         | El nombre del servicio. Solo lectura.                                                     |
-| `externalId`             | texto                         | Obligatorio al crear, máximo 200 caracteres. Único por servicio. No se puede modificar.   |
-| `externalUrl`            | URL `http`/`https` o `null`   | Enlace al elemento original: la interfaz muestra «Abrir en &lt;origen&gt;».               |
-| `createdAt`, `updatedAt` | ISO 8601                      | Solo lectura.                                                                             |
+| Campo                    | Tipo                          | Reglas                                                                                                                                                                                                                   |
+| ------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                     | UUID                          | Lo asigna Mis Tareas.                                                                                                                                                                                                    |
+| `title`                  | texto                         | Obligatorio al crear. De 1 a 200 caracteres; se quitan los espacios sobrantes.                                                                                                                                           |
+| `description`            | texto o `null`                | Máximo 2000 caracteres.                                                                                                                                                                                                  |
+| `status`                 | `todo`, `in_progress`, `done` | Por defecto `todo`. Una tarea que cambia de estado va al inicio de la columna de destino.                                                                                                                                |
+| `priority`               | `low`, `medium`, `high`       | Por defecto `medium`.                                                                                                                                                                                                    |
+| `dueDate`                | `YYYY-MM-DD` o `null`         | Un día de calendario, no un instante.                                                                                                                                                                                    |
+| `categoryId`             | UUID o `null`                 | Debe existir (ver `GET /categories`).                                                                                                                                                                                    |
+| `completedAt`            | ISO 8601 o `null`             | Se asigna al pasar a `done` y vuelve a `null` al salir. Solo lectura.                                                                                                                                                    |
+| `source`                 | texto                         | El nombre del servicio. Solo lectura.                                                                                                                                                                                    |
+| `externalId`             | texto                         | Obligatorio al crear, máximo 200 caracteres. Único por servicio. No se puede modificar.                                                                                                                                  |
+| `externalUrl`            | URL `http`/`https` o `null`   | Enlace al elemento original: la interfaz muestra «Abrir en &lt;origen&gt;».                                                                                                                                              |
+| `sourceGroup`            | texto o `null`                | Grupo dentro del servicio, por ejemplo el nombre del proyecto. Máximo 80 caracteres. La interfaz lo muestra en la etiqueta de origen y permite filtrar por él. Se puede cambiar (por ejemplo, al renombrar el proyecto). |
+| `createdAt`, `updatedAt` | ISO 8601                      | Solo lectura.                                                                                                                                                                                                            |
 
 ## Endpoints
 
@@ -90,13 +92,14 @@ curl -sS -X POST "$API/tasks" \
   -d '{
     "externalId": "proyecto-12-tarea-45",
     "externalUrl": "https://proyectos.example.com/12/tareas/45",
+    "sourceGroup": "Rediseño web",
     "title": "Preparar propuesta",
     "priority": "high",
     "dueDate": "2027-01-15"
   }'
 ```
 
-- `title` y `externalId` son obligatorios. El resto, opcional: `description`, `priority`, `status`, `dueDate`, `categoryId`, `externalUrl`.
+- `title` y `externalId` son obligatorios. El resto, opcional: `description`, `priority`, `status`, `dueDate`, `categoryId`, `externalUrl`, `sourceGroup`.
 - **Idempotente**: si ya existe una tarea de este servicio con el mismo `externalId`, se devuelve la existente con `200`, **sin duplicarla ni cambiarla**. Una creación nueva devuelve `201`. También se cumple con peticiones simultáneas.
 - La tarea nueva va al inicio de su columna.
 
@@ -152,7 +155,7 @@ curl -sS -X PATCH "$API/tasks/5b6f0c1e-2f0b-4a53-9d8e-2b1f3c4d5e6f" \
   -d '{ "status": "done", "dueDate": null }'
 ```
 
-- Solo cambian los campos enviados. Un campo **ausente no se toca**; un campo con **`null` se vacía** (`description`, `dueDate`, `categoryId`, `externalUrl`).
+- Solo cambian los campos enviados. Un campo **ausente no se toca**; un campo con **`null` se vacía** (`description`, `dueDate`, `categoryId`, `externalUrl`, `sourceGroup`).
 - `title`, `priority` y `status` no admiten `null`.
 - `externalId` no se puede modificar: enviarlo responde `400`. `source` se ignora.
 - Si la interfaz y el servicio modifican el mismo campo, **prevalece el último cambio**.

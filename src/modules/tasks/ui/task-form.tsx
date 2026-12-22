@@ -345,6 +345,12 @@ function TaskFormBody({
             <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span>
                 Creada por <span className="text-foreground font-medium">{editing.source}</span>
+                {editing.sourceGroup && (
+                  <>
+                    {' · '}
+                    <span className="text-foreground font-medium">{editing.sourceGroup}</span>
+                  </>
+                )}
               </span>
               {editing.externalUrl && (
                 <a

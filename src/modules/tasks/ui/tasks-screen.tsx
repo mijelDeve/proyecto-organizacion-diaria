@@ -162,7 +162,7 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
   }, []);
 
   const filtered = Boolean(filters.q) || hasPanelFilters(filters);
-  const clearHref = `/${filtersToQuery({ ...filters, q: undefined, categoryId: undefined, priority: undefined, source: undefined })}`;
+  const clearHref = `/${filtersToQuery({ ...filters, q: undefined, categoryId: undefined, priority: undefined, source: undefined, sourceGroup: undefined })}`;
   const todayLabel = formatDay(days.today);
 
   return (

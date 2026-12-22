@@ -17,6 +17,7 @@ export type CreateTaskInput = {
   status?: TaskStatus;
   externalId?: string | null;
   externalUrl?: string | null;
+  sourceGroup?: string | null;
 };
 
 export type CreateTaskDeps = { tasks: TaskRepository; clock: Clock; ids: IdGenerator };

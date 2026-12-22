@@ -32,6 +32,7 @@ export const tasks = pgTable(
     source: text('source').notNull().default('manual'),
     externalId: text('external_id'),
     externalUrl: text('external_url'),
+    sourceGroup: text('source_group'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },

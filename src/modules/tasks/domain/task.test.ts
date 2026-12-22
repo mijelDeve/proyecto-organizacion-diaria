@@ -43,6 +43,22 @@ describe('Tarea', () => {
     expect(task.externalId).toBe('p-1');
   });
 
+  it('el grupo de origen solo existe en tareas de otro servicio', () => {
+    const externa = { ...base, title: 'a', source: 'proyectos', externalId: 'p-1' };
+    expect(newTask({ ...externa, sourceGroup: '  Rediseño   web ' }).sourceGroup).toBe(
+      'Rediseño web',
+    );
+    expect(newTask({ ...externa, sourceGroup: '   ' }).sourceGroup).toBeNull();
+    expect(() => newTask({ ...externa, sourceGroup: 'x'.repeat(81) })).toThrow('80');
+    expect(() => newTask({ ...base, title: 'a', sourceGroup: 'Web' })).toThrow('manual');
+    const renombrada = editTask(
+      newTask({ ...externa, sourceGroup: 'Web' }),
+      { sourceGroup: 'Tienda' },
+      now,
+    );
+    expect(renombrada.sourceGroup).toBe('Tienda');
+  });
+
   it('asigna completedAt al pasar a hecho y lo quita al salir', () => {
     const task = newTask({ ...base, title: 'a' });
     const later = new Date('2026-12-21T16:00:00Z');

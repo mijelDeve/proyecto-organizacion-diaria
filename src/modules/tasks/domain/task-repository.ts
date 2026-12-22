@@ -14,6 +14,9 @@ export type SourceTaskQuery = {
   limit: number;
 };
 
+/** Un origen distinto de `manual` y sus grupos (por ejemplo, los proyectos), ordenados. */
+export type ExternalSource = { source: string; groups: string[] };
+
 /** Puerto de salida del módulo de tareas. */
 export interface TaskRepository {
   findById(id: string): Promise<Task | null>;
@@ -36,7 +39,23 @@ export interface TaskRepository {
   transaction<T>(work: (repository: TaskRepository) => Promise<T>): Promise<T>;
   /** Número de tareas por `categoryId`. */
   countByCategory(): Promise<Record<string, number>>;
-  /** Orígenes distintos de `manual` que tienen alguna tarea. */
-  listExternalSources(): Promise<string[]>;
+  /** Orígenes distintos de `manual` que tienen alguna tarea, con sus grupos. */
+  listExternalSources(): Promise<ExternalSource[]>;
   listBySource(query: SourceTaskQuery): Promise<Task[]>;
+}
+
+/** Agrupa pares (origen, grupo) en orígenes con sus grupos, en orden alfabético. */
+export function groupSources(rows: { source: string; group: string | null }[]): ExternalSource[] {
+  const bySource = new Map<string, Set<string>>();
+  for (const { source, group } of rows) {
+    const groups = bySource.get(source) ?? new Set<string>();
+    if (group !== null) groups.add(group);
+    bySource.set(source, groups);
+  }
+  return [...bySource.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([source, groups]) => ({
+      source,
+      groups: [...groups].sort((a, b) => a.localeCompare(b)),
+    }));
 }

@@ -118,6 +118,8 @@ pnpm start        # http://127.0.0.1:3300
 
 Ver [`docs/api.md`](docs/api.md): autenticación por clave, endpoints, idempotencia, paginación y ejemplos con `curl`.
 
+**Proyectos** la usa para copiar aquí sus tareas: su etiqueta muestra el nombre del proyecto (`sourceGroup`) y el filtro de origen permite elegir un proyecto. En el mismo servidor, Proyectos llega a esta aplicación por la red Docker `mis-tareas-api` (alias `mis-tareas`), que crea `docker-compose.yml`. Ver el README de Proyectos.
+
 ## Comandos
 
 | Comando                                                 | Función                                                |

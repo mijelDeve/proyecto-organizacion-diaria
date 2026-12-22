@@ -24,7 +24,11 @@ import type { Task } from '../../domain/task';
 import type { DateCriteria, TaskCriteria } from '../../domain/task-criteria';
 import { TaskCategoryNotFoundError } from '../../domain/task-errors';
 import { POSITION_STEP } from '../../domain/task-position';
-import type { SourceTaskQuery, TaskRepository } from '../../domain/task-repository';
+import {
+  groupSources,
+  type SourceTaskQuery,
+  type TaskRepository,
+} from '../../domain/task-repository';
 import { MANUAL_SOURCE } from '../../domain/task-source';
 import type { TaskStatus } from '../../domain/task-status';
 import { toTask, toTaskRow } from './task.mapper';
@@ -65,6 +69,7 @@ function whereOf(criteria: TaskCriteria): SQL | undefined {
     criteria.categoryId !== undefined ? eq(tasks.categoryId, criteria.categoryId) : undefined,
     criteria.priority !== undefined ? eq(tasks.priority, criteria.priority) : undefined,
     criteria.source !== undefined ? eq(tasks.source, criteria.source) : undefined,
+    criteria.sourceGroup !== undefined ? eq(tasks.sourceGroup, criteria.sourceGroup) : undefined,
     criteria.search ? ilike(tasks.title, `%${escapeLike(criteria.search)}%`) : undefined,
   );
 }
@@ -157,11 +162,11 @@ export class DrizzleTaskRepository implements TaskRepository {
 
   async listExternalSources() {
     const rows = await this.db
-      .selectDistinct({ source: tasks.source })
+      .selectDistinct({ source: tasks.source, group: tasks.sourceGroup })
       .from(tasks)
       .where(ne(tasks.source, MANUAL_SOURCE))
-      .orderBy(tasks.source);
-    return rows.map((row) => row.source);
+      .orderBy(tasks.source, tasks.sourceGroup);
+    return groupSources(rows);
   }
 
   async listBySource(query: SourceTaskQuery) {

@@ -8,15 +8,25 @@ import type { CalendarDate } from '@/shared/domain/calendar-date';
 import { Button } from '@/shared/ui/components/button';
 import { ResponsiveSheet } from '@/shared/ui/responsive-sheet';
 import { cn, openDatePicker } from '@/shared/ui/utils';
+import type { ExternalSource } from '../domain/task-repository';
 import { TASK_PRIORITIES, type TaskPriority } from '../domain/task-priority';
 import { formatDay, PRIORITY_LABELS } from './labels';
 import { DATE_OPTIONS, filtersToQuery, hasPanelFilters, type TaskFilters } from './task-filters';
 import type { CategoryOption } from './types';
 
+/** Valor de cada opción del filtro de origen: el origen y, si hay, el grupo. */
+const originValue = (source: string, group?: string) => JSON.stringify([source, group ?? null]);
+
+function parseOrigin(value: string): { source?: string; sourceGroup?: string } {
+  if (!value) return {};
+  const [source, group] = JSON.parse(value) as [string, string | null];
+  return { source, sourceGroup: group ?? undefined };
+}
+
 type TaskFiltersBarProps = {
   filters: TaskFilters;
   categories: CategoryOption[];
-  sources: string[];
+  sources: ExternalSource[];
   today: CalendarDate;
   searchInputRef: RefObject<HTMLInputElement | null>;
   /** Móvil: la búsqueda está desplegada. */
@@ -146,7 +156,13 @@ export function TaskFiltersBar({
               className="h-11"
               disabled={!panelActive}
               onClick={() =>
-                go({ ...filters, categoryId: undefined, priority: undefined, source: undefined })
+                go({
+                  ...filters,
+                  categoryId: undefined,
+                  priority: undefined,
+                  source: undefined,
+                  sourceGroup: undefined,
+                })
               }
             >
               Limpiar filtros
@@ -180,7 +196,7 @@ function FilterSelects({
 }: {
   filters: TaskFilters;
   categories: CategoryOption[];
-  sources: string[];
+  sources: ExternalSource[];
   onChange: (next: TaskFilters) => void;
   labelled?: boolean;
 }) {
@@ -242,17 +258,29 @@ function FilterSelects({
           'Origen',
           <select
             id={`${id}-source`}
-            value={filters.source ?? ''}
-            onChange={(e) => onChange({ ...filters, source: e.target.value || undefined })}
+            value={filters.source ? originValue(filters.source, filters.sourceGroup) : ''}
+            onChange={(e) => onChange({ ...filters, ...parseOrigin(e.target.value) })}
             className={selectClass}
           >
             <option value="">Todos los orígenes</option>
-            <option value="manual">Manual</option>
-            {sources.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
+            <option value={originValue('manual')}>Manual</option>
+            {sources.map(({ source, groups }) =>
+              groups.length === 0 ? (
+                <option key={source} value={originValue(source)}>
+                  {source}
+                </option>
+              ) : (
+                // Cada grupo (por ejemplo, cada proyecto) se puede elegir por separado
+                <optgroup key={source} label={source}>
+                  <option value={originValue(source)}>Todo {source}</option>
+                  {groups.map((group) => (
+                    <option key={group} value={originValue(source, group)}>
+                      {group}
+                    </option>
+                  ))}
+                </optgroup>
+              ),
+            )}
           </select>,
         )}
     </>

@@ -40,6 +40,14 @@ describe('filtros en la URL', () => {
     expect(filtersToQuery(parseTaskFilters({}))).toBe('');
   });
 
+  it('lee el grupo de origen solo junto con un origen externo', () => {
+    const filters = parseTaskFilters({ origen: 'proyectos', grupo: 'Rediseño web' });
+    expect(filters).toMatchObject({ source: 'proyectos', sourceGroup: 'Rediseño web' });
+    expect(filtersToQuery(filters)).toBe('?origen=proyectos&grupo=Redise%C3%B1o+web');
+    expect(parseTaskFilters({ grupo: 'Rediseño web' }).sourceGroup).toBeUndefined();
+    expect(parseTaskFilters({ origen: 'manual', grupo: 'x' }).sourceGroup).toBeUndefined();
+  });
+
   it('elige la fecha predeterminada al crear', () => {
     const today = '2026-12-21';
     const tomorrow = '2026-12-22';

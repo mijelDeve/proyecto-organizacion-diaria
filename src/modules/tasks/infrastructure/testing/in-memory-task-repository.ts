@@ -2,7 +2,11 @@ import type { Task } from '../../domain/task';
 import { matchesCriteria, type TaskCriteria } from '../../domain/task-criteria';
 import { TaskCategoryNotFoundError } from '../../domain/task-errors';
 import { POSITION_STEP } from '../../domain/task-position';
-import type { SourceTaskQuery, TaskRepository } from '../../domain/task-repository';
+import {
+  groupSources,
+  type SourceTaskQuery,
+  type TaskRepository,
+} from '../../domain/task-repository';
 import { MANUAL_SOURCE } from '../../domain/task-source';
 import type { TaskStatus } from '../../domain/task-status';
 
@@ -91,7 +95,11 @@ export class InMemoryTaskRepository implements TaskRepository {
   }
 
   async listExternalSources() {
-    return [...new Set(this.all().map((t) => t.source))].filter((s) => s !== MANUAL_SOURCE).sort();
+    return groupSources(
+      this.all()
+        .filter((t) => t.source !== MANUAL_SOURCE)
+        .map((t) => ({ source: t.source, group: t.sourceGroup })),
+    );
   }
 
   async listBySource(query: SourceTaskQuery) {

@@ -46,7 +46,13 @@ export function TaskMeta({
         <span className="bg-secondary inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]">
           {task.externalUrl && <LinkIcon className="size-3" aria-hidden />}
           <span className="sr-only">Origen:</span>
-          {task.source}
+          {/* Con grupo (por ejemplo, el proyecto) se muestra solo el grupo: es lo que identifica */}
+          <span
+            className="max-w-48 truncate"
+            title={task.sourceGroup ? `${task.source} · ${task.sourceGroup}` : undefined}
+          >
+            {task.sourceGroup ?? task.source}
+          </span>
         </span>
       )}
     </span>

@@ -9,6 +9,7 @@ export const TITLE_MAX = 200;
 export const DESCRIPTION_MAX = 2000;
 export const EXTERNAL_ID_MAX = 200;
 export const EXTERNAL_URL_MAX = 2000;
+export const SOURCE_GROUP_MAX = 80;
 
 export type Task = Readonly<{
   id: string;
@@ -25,6 +26,8 @@ export type Task = Readonly<{
   source: string;
   externalId: string | null;
   externalUrl: string | null;
+  /** Grupo dentro del origen, por ejemplo el proyecto. Solo en tareas de otro servicio. */
+  sourceGroup: string | null;
   createdAt: Date;
   updatedAt: Date;
 }>;
@@ -37,6 +40,7 @@ export type TaskChanges = Partial<{
   dueDate: CalendarDate | null;
   categoryId: string | null;
   externalUrl: string | null;
+  sourceGroup: string | null;
 }>;
 
 export type NewTask = TaskChanges & {
@@ -115,6 +119,21 @@ function externalUrl(value: string | null | undefined): string | null {
   return url.toString();
 }
 
+function sourceGroup(value: string | null | undefined, source: string): string | null {
+  const normalized = value?.replace(/\s+/g, ' ').trim() ?? '';
+  if (normalized.length === 0) return null;
+  if (source === MANUAL_SOURCE) {
+    throw new TaskValidationError('Una tarea manual no tiene grupo de origen.', 'sourceGroup');
+  }
+  if (normalized.length > SOURCE_GROUP_MAX) {
+    throw new TaskValidationError(
+      `El grupo de origen admite hasta ${SOURCE_GROUP_MAX} caracteres.`,
+      'sourceGroup',
+    );
+  }
+  return normalized;
+}
+
 function origin(source: string, externalId: string | null | undefined) {
   const id = externalId?.trim() ?? '';
   if (source === MANUAL_SOURCE) {
@@ -152,6 +171,7 @@ export function newTask(input: NewTask): Task {
     completedAt: initialStatus === 'done' ? input.now : null,
     ...origin(input.source, input.externalId),
     externalUrl: externalUrl(input.externalUrl),
+    sourceGroup: sourceGroup(input.sourceGroup, input.source),
     createdAt: input.now,
     updatedAt: input.now,
   };
@@ -167,6 +187,9 @@ export function editTask(task: Task, changes: TaskChanges, now: Date): Task {
     ...(changes.dueDate !== undefined && { dueDate: dueDate(changes.dueDate) }),
     ...(changes.categoryId !== undefined && { categoryId: categoryId(changes.categoryId) }),
     ...(changes.externalUrl !== undefined && { externalUrl: externalUrl(changes.externalUrl) }),
+    ...(changes.sourceGroup !== undefined && {
+      sourceGroup: sourceGroup(changes.sourceGroup, task.source),
+    }),
     updatedAt: now,
   };
 }

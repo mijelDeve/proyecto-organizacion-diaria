@@ -12,6 +12,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Search
       categoryId: filters.categoryId,
       priority: filters.priority,
       source: filters.source,
+      sourceGroup: filters.sourceGroup,
       search: filters.q,
       allCompleted: filters.allCompleted,
     }),

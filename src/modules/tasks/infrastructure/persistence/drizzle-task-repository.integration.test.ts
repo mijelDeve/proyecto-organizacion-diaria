@@ -180,6 +180,11 @@ describe('DrizzleTaskRepository', () => {
     await repo.insert(task('M'));
     await repo.insert(task('P', { source: 'proyectos', externalId: '1' }));
     await repo.insert(task('C', { source: 'compras', externalId: '1' }));
-    expect(await repo.listExternalSources()).toEqual(['compras', 'proyectos']);
+    await repo.insert(task('W', { source: 'proyectos', externalId: '2', sourceGroup: 'Web' }));
+    await repo.insert(task('A', { source: 'proyectos', externalId: '3', sourceGroup: 'App' }));
+    expect(await repo.listExternalSources()).toEqual([
+      { source: 'compras', groups: [] },
+      { source: 'proyectos', groups: ['App', 'Web'] },
+    ]);
   });
 });

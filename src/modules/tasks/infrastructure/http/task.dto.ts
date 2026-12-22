@@ -19,6 +19,8 @@ export type TaskDto = {
   source: string;
   externalId: string | null;
   externalUrl: string | null;
+  /** Grupo dentro del origen, por ejemplo el nombre del proyecto. */
+  sourceGroup: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -36,6 +38,7 @@ export function toTaskDto(task: TaskView): TaskDto {
     source: task.source,
     externalId: task.externalId,
     externalUrl: task.externalUrl,
+    sourceGroup: task.sourceGroup,
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
   };
@@ -54,6 +57,7 @@ export const createTaskBody = z.object({
   title: text(1000),
   externalId: text(1000),
   externalUrl: text(5000).nullable().optional(),
+  sourceGroup: text(1000).nullable().optional(),
   description: text(5000).nullable().optional(),
   priority: priority.optional(),
   status: status.optional(),
@@ -66,6 +70,7 @@ export const patchTaskBody = z
   .object({
     title: text(1000).optional(),
     externalUrl: text(5000).nullable().optional(),
+    sourceGroup: text(1000).nullable().optional(),
     description: text(5000).nullable().optional(),
     priority: priority.optional(),
     status: status.optional(),

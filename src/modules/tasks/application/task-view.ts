@@ -17,6 +17,7 @@ export type TaskView = {
   source: string;
   externalId: string | null;
   externalUrl: string | null;
+  sourceGroup: string | null;
   createdAt: string;
   updatedAt: string;
   overdue: boolean;
@@ -36,6 +37,7 @@ export function toTaskView(task: Task, today: CalendarDate): TaskView {
     source: task.source,
     externalId: task.externalId,
     externalUrl: task.externalUrl,
+    sourceGroup: task.sourceGroup,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),
     overdue: isOverdue(task, today),
