@@ -19,7 +19,7 @@ import { Input } from '@/shared/ui/components/input';
 import { Label } from '@/shared/ui/components/label';
 import { Textarea } from '@/shared/ui/components/textarea';
 import { ResponsiveSheet } from '@/shared/ui/responsive-sheet';
-import { cn } from '@/shared/ui/utils';
+import { cn, openDatePicker } from '@/shared/ui/utils';
 import type { TaskView } from '../application/task-view';
 import { DESCRIPTION_MAX, TITLE_MAX } from '../domain/task';
 import { TASK_PRIORITIES, type TaskPriority } from '../domain/task-priority';
@@ -266,6 +266,7 @@ function TaskFormBody({
                   aria-label="Elegir fecha"
                   value={dueDate ?? ''}
                   onChange={(e) => setDueDate(e.target.value || null)}
+                  onClick={(e) => openDatePicker(e.currentTarget)}
                   className="absolute inset-0 cursor-pointer opacity-0"
                 />
               </label>

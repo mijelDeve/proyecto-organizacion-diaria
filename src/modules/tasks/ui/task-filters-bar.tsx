@@ -7,7 +7,7 @@ import { useEffect, useId, useRef, useState, useTransition, type RefObject } fro
 import type { CalendarDate } from '@/shared/domain/calendar-date';
 import { Button } from '@/shared/ui/components/button';
 import { ResponsiveSheet } from '@/shared/ui/responsive-sheet';
-import { cn } from '@/shared/ui/utils';
+import { cn, openDatePicker } from '@/shared/ui/utils';
 import { TASK_PRIORITIES, type TaskPriority } from '../domain/task-priority';
 import { formatDay, PRIORITY_LABELS } from './labels';
 import { DATE_OPTIONS, filtersToQuery, hasPanelFilters, type TaskFilters } from './task-filters';
@@ -97,6 +97,7 @@ export function TaskFiltersBar({
             <input
               type="date"
               aria-label="Ver una fecha concreta"
+              onClick={(e) => openDatePicker(e.currentTarget)}
               value={pickedDate ?? ''}
               onChange={(e) =>
                 go({
