@@ -1,5 +1,6 @@
 import { isCalendarDate, weekday, type CalendarDate } from '@/shared/domain/calendar-date';
 import { WEEK_ORDER, type Weekday } from '../domain/habit';
+import { PROGRESS_RANGES, type ProgressRange } from '../domain/habit-stats';
 
 export const WEEKDAY_SHORT: Record<Weekday, string> = {
   1: 'Lu',
@@ -68,4 +69,25 @@ export function scheduleLabel(weekdays: readonly Weekday[]): string {
 
 export function streakLabel(days: number): string {
   return days === 1 ? '1 día seguido' : `${days} días seguidos`;
+}
+
+export const RANGE_LABELS: Record<ProgressRange, string> = {
+  30: '30 días',
+  90: '3 meses',
+  365: '12 meses',
+};
+
+/** `?rango=30|90|365`: un valor inválido muestra los últimos 30 días. */
+export function parseRangeParam(value: string | string[] | undefined): ProgressRange {
+  const number = Number(value);
+  return (PROGRESS_RANGES as readonly number[]).includes(number) ? (number as ProgressRange) : 30;
+}
+
+/** «14 dic». */
+export function shortDate(date: CalendarDate): string {
+  return `${dayOfMonth(date)} ${month(date)}`;
+}
+
+export function percent(value: number | null): string {
+  return value === null ? '—' : `${Math.round(value * 100)} %`;
 }

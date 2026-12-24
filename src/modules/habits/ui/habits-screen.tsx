@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronRightIcon, PlusIcon } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import type { CalendarDate } from '@/shared/domain/calendar-date';
@@ -12,6 +12,7 @@ import type { HabitView } from '../application/habit-view';
 import type { HabitDayState } from '../domain/habit-schedule';
 import { setHabitCheckAction } from '../infrastructure/next/habit.actions';
 import { HabitFormSheet, type HabitFormTarget } from './habit-form';
+import { HabitsTabs } from './habits-tabs';
 import { scheduleLabel } from './labels';
 import { TodayList } from './today-list';
 import { WeekGrid } from './week-grid';
@@ -59,6 +60,19 @@ export function HabitsScreen({ week }: { week: HabitsWeek }) {
   }
 
   const openCreate = () => setTarget({ mode: 'create' });
+
+  // `/habitos?nuevo=1` (desde la pantalla de progreso) abre el formulario de creación
+  const searchParams = useSearchParams();
+  const wantsNew = searchParams.get('nuevo') === '1';
+  useEffect(() => {
+    if (!wantsNew) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('nuevo');
+    const query = params.toString();
+    router.replace(query ? `/habitos?${query}` : '/habitos', { scroll: false });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- abre el formulario una sola vez al llegar
+    setTarget({ mode: 'create' });
+  }, [wantsNew, searchParams, router]);
   const openEdit = (habit: HabitView) => setTarget({ mode: 'edit', habit });
 
   // «Hoy» se calcula en el servidor: al volver a la pestaña (quizá otro día) se vuelve a pedir
@@ -125,7 +139,10 @@ export function HabitsScreen({ week }: { week: HabitsWeek }) {
       }
     >
       <main className="mx-auto w-full max-w-[800px] px-4 pt-4 pb-8 md:px-6 md:pt-8">
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight">Hábitos</h1>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">Hábitos</h1>
+          <HabitsTabs current="tracking" />
+        </div>
 
         {empty ? (
           <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-14 text-center">

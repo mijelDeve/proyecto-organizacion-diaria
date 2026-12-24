@@ -29,6 +29,19 @@ Ampliación pedida después de la especificación inicial. `CLAUDE.md` excluye l
 - En escritorio, `N` abre un hábito nuevo.
 - A menos de 360 px de ancho, las celdas bajan de 44 a 40 px para que quepan los 7 días sin desplazamiento horizontal.
 
+## Progreso (`/habitos/progreso`)
+
+Pestaña «Progreso», junto a «Seguimiento». El periodo va en la URL: `?rango=30|90|365` (por defecto, 30 días).
+
+- **Cumplimiento**: días cumplidos sobre días programados de todos los hábitos activos, comparado con el periodo anterior de igual duración (en puntos).
+- **Días perfectos**: días en que tocaba algo y se cumplió todo.
+- **Mejor racha ahora**: la racha actual más larga y de qué hábito es.
+- **Por semana**: barras de cumplimiento por semana (de lunes a domingo). Al pasar, tocar o moverse con las flechas se lee el valor; «Ver como tabla» muestra los datos.
+- **Por día de la semana**: cumplimiento de lunes a domingo, con el día que más cuesta y el que mejor va.
+- **Cada hábito**: cumplimiento del periodo, racha actual, mejor racha de todo su historial y un mapa de las últimas 13 semanas (hecho, no hecho, pendiente hoy, no toca).
+
+Hoy sin hacer todavía no cuenta como fallado. Los hábitos pausados no aparecen.
+
 ## Base de datos
 
 - `habits`: `weekdays` es una máscara de bits `smallint` (el bit `n` es el día `n`, 0 = domingo), con `CHECK` entre 1 y 127. `paused_at` es `null` si está activo.

@@ -96,3 +96,33 @@ test('la barra inferior y la cabecera llevan a Hábitos', async ({ page }) => {
   await expect(page).toHaveURL(/\/habitos$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Hábitos' })).toBeVisible();
 });
+
+test('el progreso muestra el cumplimiento y el historial de cada hábito', async ({
+  page,
+}, testInfo) => {
+  const name = unique('Caminar', testInfo);
+  await page.goto('/habitos');
+  await openNewHabitForm(page);
+  await page.getByRole('textbox', { name: 'Nombre' }).fill(name);
+  await page.getByRole('button', { name: 'Crear', exact: true }).click();
+  await page.getByRole('checkbox', { name: `Marcar «${name}» como hecho hoy` }).click();
+  await expect(page.getByRole('checkbox', { name: `Desmarcar «${name}» de hoy` })).toBeChecked();
+
+  await page.getByRole('link', { name: 'Progreso' }).click();
+  await expect(page).toHaveURL(/\/habitos\/progreso$/);
+  await expect(page.getByRole('heading', { name: 'Cumplimiento' })).toBeVisible();
+  const card = page.getByRole('article', { name });
+  await expect(card).toContainText('1 de 1');
+  await expect(card).toContainText('Racha actual: 1 día seguido');
+  await expect(card.getByRole('img')).toHaveAccessibleName(/1 de 1 días hechos/);
+
+  // Cambiar el periodo y volver a marcar
+  await page.getByRole('link', { name: '12 meses' }).click();
+  await expect(page).toHaveURL(/rango=365/);
+  await expect(page.getByRole('link', { name: '12 meses' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.getByRole('link', { name: 'Seguimiento' }).click();
+  await expect(page).toHaveURL(/\/habitos$/);
+});

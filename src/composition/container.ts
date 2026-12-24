@@ -11,6 +11,7 @@ import {
   getHabitsWeek,
   type GetHabitsWeekInput,
 } from '@/modules/habits/application/get-habits-week';
+import { getHabitsProgress } from '@/modules/habits/application/get-habits-progress';
 import { pauseHabit } from '@/modules/habits/application/pause-habit';
 import { reorderHabit, type ReorderDirection } from '@/modules/habits/application/reorder-habit';
 import {
@@ -19,6 +20,7 @@ import {
 } from '@/modules/habits/application/set-habit-check';
 import { updateHabit } from '@/modules/habits/application/update-habit';
 import type { HabitFields } from '@/modules/habits/domain/habit';
+import type { ProgressRange } from '@/modules/habits/domain/habit-stats';
 import { DrizzleHabitRepository } from '@/modules/habits/infrastructure/persistence/drizzle-habit-repository';
 import { countTasksByCategory } from '@/modules/tasks/application/count-tasks-by-category';
 import { createTask, type CreateTaskInput } from '@/modules/tasks/application/create-task';
@@ -72,6 +74,7 @@ export const categories = {
 
 export const habits = {
   week: (input: GetHabitsWeekInput) => getHabitsWeek(deps(), input),
+  progress: (range: ProgressRange) => getHabitsProgress(deps(), range),
   create: (fields: HabitFields) => createHabit(deps(), fields),
   update: (id: string, fields: HabitFields) => updateHabit(deps(), id, fields),
   pause: (id: string, paused: boolean) => pauseHabit(deps(), id, paused),
