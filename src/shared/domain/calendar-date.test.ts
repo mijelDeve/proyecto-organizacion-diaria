@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, calendarDateIn, isCalendarDate, startOfDayIn, weekday } from './calendar-date';
+import {
+  addDays,
+  calendarDateIn,
+  isCalendarDate,
+  startOfDayIn,
+  startOfWeek,
+  weekday,
+} from './calendar-date';
 
 describe('CalendarDate', () => {
   it('valida el formato y los días reales', () => {
@@ -22,6 +29,13 @@ describe('CalendarDate', () => {
     // 23:30 del 21 en Lima (UTC-5) = 04:30 del 22 en UTC
     expect(calendarDateIn(new Date('2026-12-22T04:30:00Z'), 'America/Lima')).toBe('2026-12-21');
     expect(calendarDateIn(new Date('2026-12-22T05:00:00Z'), 'America/Lima')).toBe('2026-12-22');
+  });
+
+  it('la semana empieza el lunes', () => {
+    expect(startOfWeek('2026-12-21')).toBe('2026-12-21'); // lunes
+    expect(startOfWeek('2026-12-23')).toBe('2026-12-21');
+    expect(startOfWeek('2026-12-27')).toBe('2026-12-21'); // domingo
+    expect(startOfWeek('2027-01-01')).toBe('2026-12-28'); // cruza el año
   });
 
   it('calcula el inicio del día en una zona horaria', () => {

@@ -111,6 +111,7 @@ pnpm start        # http://127.0.0.1:3300
 - El estado de la pantalla vive en la URL, así que se puede guardar o compartir: `?vista=kanban&fecha=hoy&categoria=<id>&prioridad=high&origen=proyectos&q=texto`.
 - Para crear una tarea basta el título. En escritorio: `N` abre una tarea nueva y `/` busca.
 - En el kanban, cada tarjeta tiene «Mover a…». En el móvil, el orden se cambia arrastrando desde el asa.
+- **Hábitos** (`/habitos`): lo que se repite ciertos días de la semana. Se marca hoy, se ve la semana en una cuadrícula y se lleva la racha. Detalles en [`docs/habitos.md`](docs/habitos.md).
 - **Categorías** (`/categorias`): nombre y color. Al eliminar una, sus tareas se conservan sin categoría.
 - La pantalla de tareas se actualiza sola al volver a ella y cada 60 segundos, para mostrar las tareas que crean otros servicios.
 

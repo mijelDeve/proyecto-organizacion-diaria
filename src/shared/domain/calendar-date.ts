@@ -82,3 +82,8 @@ export function startOfDayIn(date: CalendarDate, timeZone: string): Date {
   guess = utcMidnight - offsetMs(new Date(guess), timeZone);
   return new Date(guess);
 }
+
+/** Lunes de la semana a la que pertenece `date` (la semana va de lunes a domingo). */
+export function startOfWeek(date: CalendarDate): CalendarDate {
+  return addDays(date, -((weekday(date) + 6) % 7));
+}

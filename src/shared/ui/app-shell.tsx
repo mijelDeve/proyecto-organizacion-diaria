@@ -1,15 +1,15 @@
-import { FolderIcon, ListTodoIcon } from 'lucide-react';
+import { FolderIcon, ListTodoIcon, RepeatIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { cn } from './utils';
 
-type Section = 'tasks' | 'categories';
+type Section = 'tasks' | 'habits' | 'categories';
 
 type AppShellProps = {
   current: Section;
   /** Escritorio: controles a la derecha de la cabecera (p. ej. el selector de vista). */
   headerActions?: ReactNode;
-  /** Escritorio: botón «Nueva tarea». */
+  /** Escritorio: acción principal de la pantalla (p. ej. «Nueva tarea»). */
   primaryAction: ReactNode;
   /** Móvil: botón central «+» de la barra inferior. */
   fabAction: ReactNode;
@@ -18,6 +18,7 @@ type AppShellProps = {
 
 const NAV: { section: Section; href: string; label: string; icon: typeof ListTodoIcon }[] = [
   { section: 'tasks', href: '/', label: 'Tareas', icon: ListTodoIcon },
+  { section: 'habits', href: '/habitos', label: 'Hábitos', icon: RepeatIcon },
   { section: 'categories', href: '/categorias', label: 'Categorías', icon: FolderIcon },
 ];
 
@@ -28,7 +29,7 @@ export function AppShell({
   fabAction,
   children,
 }: AppShellProps) {
-  const [tasksNav, categoriesNav] = NAV;
+  const [tasksNav, habitsNav, categoriesNav] = NAV;
   return (
     <div className="min-h-dvh pr-[env(safe-area-inset-right)] pb-[calc(4rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] md:pb-0">
       <a
@@ -73,8 +74,8 @@ export function AppShell({
         aria-label="Principal"
         className="bg-background/95 fixed inset-x-0 bottom-0 z-30 border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] backdrop-blur md:hidden"
       >
-        <div className="grid h-16 grid-cols-3 items-center">
-          {[tasksNav!, null, categoriesNav!].map((item) =>
+        <div className="grid h-16 grid-cols-4 items-center">
+          {[tasksNav!, habitsNav!, null, categoriesNav!].map((item) =>
             item === null ? (
               <div key="fab" className="flex justify-center">
                 {fabAction}

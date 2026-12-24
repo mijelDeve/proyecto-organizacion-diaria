@@ -15,6 +15,13 @@
       "when": 1797962763636,
       "tag": "0001_source_group",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798073312296,
+      "tag": "0002_habits",
+      "breakpoints": true
     }
   ]
 }

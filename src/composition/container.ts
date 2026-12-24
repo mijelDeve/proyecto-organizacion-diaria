@@ -5,6 +5,21 @@ import { deleteCategory } from '@/modules/categories/application/delete-category
 import { listCategories } from '@/modules/categories/application/list-categories';
 import { updateCategory } from '@/modules/categories/application/update-category';
 import { DrizzleCategoryRepository } from '@/modules/categories/infrastructure/persistence/drizzle-category-repository';
+import { createHabit } from '@/modules/habits/application/create-habit';
+import { deleteHabit } from '@/modules/habits/application/delete-habit';
+import {
+  getHabitsWeek,
+  type GetHabitsWeekInput,
+} from '@/modules/habits/application/get-habits-week';
+import { pauseHabit } from '@/modules/habits/application/pause-habit';
+import { reorderHabit, type ReorderDirection } from '@/modules/habits/application/reorder-habit';
+import {
+  setHabitCheck,
+  type SetHabitCheckInput,
+} from '@/modules/habits/application/set-habit-check';
+import { updateHabit } from '@/modules/habits/application/update-habit';
+import type { HabitFields } from '@/modules/habits/domain/habit';
+import { DrizzleHabitRepository } from '@/modules/habits/infrastructure/persistence/drizzle-habit-repository';
 import { countTasksByCategory } from '@/modules/tasks/application/count-tasks-by-category';
 import { createTask, type CreateTaskInput } from '@/modules/tasks/application/create-task';
 import { deleteTask } from '@/modules/tasks/application/delete-task';
@@ -31,6 +46,7 @@ function deps() {
   return {
     tasks: new DrizzleTaskRepository(db),
     categories: new DrizzleCategoryRepository(db),
+    habits: new DrizzleHabitRepository(db),
     clock: systemClock,
     ids: uuidGenerator,
   };
@@ -52,4 +68,14 @@ export const categories = {
   create: (fields: CategoryFields) => createCategory(deps(), fields),
   update: (id: string, fields: CategoryFields) => updateCategory(deps(), id, fields),
   delete: (id: string) => deleteCategory(deps(), id),
+};
+
+export const habits = {
+  week: (input: GetHabitsWeekInput) => getHabitsWeek(deps(), input),
+  create: (fields: HabitFields) => createHabit(deps(), fields),
+  update: (id: string, fields: HabitFields) => updateHabit(deps(), id, fields),
+  pause: (id: string, paused: boolean) => pauseHabit(deps(), id, paused),
+  delete: (id: string) => deleteHabit(deps(), id),
+  reorder: (id: string, direction: ReorderDirection) => reorderHabit(deps(), id, direction),
+  setCheck: (input: SetHabitCheckInput) => setHabitCheck(deps(), input),
 };
