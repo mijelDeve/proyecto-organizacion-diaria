@@ -31,6 +31,7 @@ import {
 } from '../infrastructure/next/task.actions';
 import { formatDay, STATUS_LABELS } from './labels';
 import { PriorityLabel } from './priority-label';
+import { SubtasksField, toDrafts, toSubtasks } from './subtasks-field';
 import type { CategoryOption } from './types';
 
 export type TaskFormTarget =
@@ -122,6 +123,8 @@ function TaskFormBody({
   const [priority, setPriority] = useState<TaskPriority>(editing?.priority ?? 'medium');
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '');
   const [status, setStatus] = useState<TaskStatus>(editing?.status ?? 'todo');
+  const [subtasks, setSubtasks] = useState(() => toDrafts(editing?.subtasks ?? []));
+  const [newSubtask, setNewSubtask] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -146,6 +149,7 @@ function TaskFormBody({
       dueDate,
       priority,
       categoryId: categoryId || null,
+      subtasks: toSubtasks(subtasks, newSubtask),
       ...(editing && { status }),
     };
     startTransition(async () => {
@@ -237,6 +241,16 @@ function TaskFormBody({
               className="h-11 text-base"
             />
             {errorFor('title')}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <SubtasksField
+              items={subtasks}
+              onItemsChange={setSubtasks}
+              draft={newSubtask}
+              onDraftChange={setNewSubtask}
+            />
+            {errorFor('subtasks')}
           </div>
 
           <fieldset className="flex flex-col gap-2">

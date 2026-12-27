@@ -108,8 +108,10 @@ pnpm start        # http://127.0.0.1:3300
 ## Uso
 
 - **Tareas** (`/`): listado agrupado por fecha (Vencidas, Hoy, Mañana, fechas siguientes, Sin fecha y Completadas) o kanban (Por hacer, En progreso, Hecho).
+- En el listado, **Agrupar por** separa las tareas por fecha, prioridad o categoría.
 - El estado de la pantalla vive en la URL, así que se puede guardar o compartir: `?vista=kanban&fecha=hoy&categoria=<id>&prioridad=high&origen=proyectos&q=texto`.
 - Para crear una tarea basta el título. En escritorio: `N` abre una tarea nueva y `/` busca.
+- Cada tarea puede tener **subtareas**: se añaden, marcan y quitan en su formulario, y la tarea muestra cuántas van hechas (`2/5`). Completar todas no completa la tarea.
 - En el kanban, cada tarjeta tiene «Mover a…». En el móvil, el orden se cambia arrastrando desde el asa.
 - **Hábitos** (`/habitos`): lo que se repite ciertos días de la semana. Se marca hoy, se ve la semana en una cuadrícula y se lleva la racha. Detalles en [`docs/habitos.md`](docs/habitos.md).
 - **Categorías** (`/categorias`): nombre y color. Al eliminar una, sus tareas se conservan sin categoría.

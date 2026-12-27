@@ -1,4 +1,4 @@
-import { CalendarIcon, LinkIcon } from 'lucide-react';
+import { CalendarIcon, LinkIcon, ListChecksIcon } from 'lucide-react';
 import type { CalendarDate } from '@/shared/domain/calendar-date';
 import { CategoryDot } from '@/shared/ui/category-dot';
 import { cn } from '@/shared/ui/utils';
@@ -15,11 +15,13 @@ export function TaskMeta({
   category,
   days,
   showDate,
+  showPriority = true,
 }: {
   task: TaskView;
   category?: CategoryOption;
   days: DayContext;
   showDate: boolean;
+  showPriority?: boolean;
 }) {
   return (
     <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -29,7 +31,7 @@ export function TaskMeta({
           <span className="truncate">{category.name}</span>
         </span>
       )}
-      <PriorityLabel priority={task.priority} />
+      {showPriority && <PriorityLabel priority={task.priority} />}
       {showDate && task.dueDate && (
         <span
           className={cn(
@@ -40,6 +42,13 @@ export function TaskMeta({
           <CalendarIcon className="size-3.5" aria-hidden />
           {task.overdue && <span className="sr-only">Vencida:</span>}
           {relativeDay(task.dueDate, days.today, days.tomorrow, days.yesterday)}
+        </span>
+      )}
+      {task.subtasks.length > 0 && (
+        <span className="inline-flex items-center gap-1 tabular-nums">
+          <ListChecksIcon className="size-3.5" aria-hidden />
+          <span className="sr-only">Subtareas hechas:</span>
+          {task.subtasks.filter((subtask) => subtask.done).length}/{task.subtasks.length}
         </span>
       )}
       {task.source !== 'manual' && (

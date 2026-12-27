@@ -10,6 +10,11 @@ export const DESCRIPTION_MAX = 2000;
 export const EXTERNAL_ID_MAX = 200;
 export const EXTERNAL_URL_MAX = 2000;
 export const SOURCE_GROUP_MAX = 80;
+export const SUBTASK_TITLE_MAX = 200;
+export const SUBTASKS_MAX = 50;
+
+/** Paso de una tarea. Vive dentro de ella: no tiene fecha, prioridad ni estado propios. */
+export type Subtask = Readonly<{ title: string; done: boolean }>;
 
 export type Task = Readonly<{
   id: string;
@@ -28,6 +33,8 @@ export type Task = Readonly<{
   externalUrl: string | null;
   /** Grupo dentro del origen, por ejemplo el proyecto. Solo en tareas de otro servicio. */
   sourceGroup: string | null;
+  /** En el orden en que se muestran. */
+  subtasks: readonly Subtask[];
   createdAt: Date;
   updatedAt: Date;
 }>;
@@ -41,6 +48,8 @@ export type TaskChanges = Partial<{
   categoryId: string | null;
   externalUrl: string | null;
   sourceGroup: string | null;
+  /** Reemplaza la lista completa. */
+  subtasks: readonly Subtask[];
 }>;
 
 export type NewTask = TaskChanges & {
@@ -134,6 +143,26 @@ function sourceGroup(value: string | null | undefined, source: string): string |
   return normalized;
 }
 
+function subtasks(value: readonly Subtask[] | undefined): Subtask[] {
+  const items = value ?? [];
+  if (items.length > SUBTASKS_MAX) {
+    throw new TaskValidationError(`Una tarea admite hasta ${SUBTASKS_MAX} subtareas.`, 'subtasks');
+  }
+  return items.map((item) => {
+    const normalized = item.title.replace(/\s+/g, ' ').trim();
+    if (normalized.length === 0) {
+      throw new TaskValidationError('Escribe el título de la subtarea.', 'subtasks');
+    }
+    if (normalized.length > SUBTASK_TITLE_MAX) {
+      throw new TaskValidationError(
+        `El título de la subtarea admite hasta ${SUBTASK_TITLE_MAX} caracteres.`,
+        'subtasks',
+      );
+    }
+    return { title: normalized, done: item.done };
+  });
+}
+
 function origin(source: string, externalId: string | null | undefined) {
   const id = externalId?.trim() ?? '';
   if (source === MANUAL_SOURCE) {
@@ -172,6 +201,7 @@ export function newTask(input: NewTask): Task {
     ...origin(input.source, input.externalId),
     externalUrl: externalUrl(input.externalUrl),
     sourceGroup: sourceGroup(input.sourceGroup, input.source),
+    subtasks: subtasks(input.subtasks),
     createdAt: input.now,
     updatedAt: input.now,
   };
@@ -190,6 +220,7 @@ export function editTask(task: Task, changes: TaskChanges, now: Date): Task {
     ...(changes.sourceGroup !== undefined && {
       sourceGroup: sourceGroup(changes.sourceGroup, task.source),
     }),
+    ...(changes.subtasks !== undefined && { subtasks: subtasks(changes.subtasks) }),
     updatedAt: now,
   };
 }

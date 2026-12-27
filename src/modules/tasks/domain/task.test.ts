@@ -43,6 +43,24 @@ describe('Tarea', () => {
     expect(task.externalId).toBe('p-1');
   });
 
+  it('valida las subtareas y al editar reemplaza la lista solo si se envía', () => {
+    const task = newTask({
+      ...base,
+      title: 'a',
+      subtasks: [{ title: '  Uno   dos ', done: true }],
+    });
+    expect(newTask({ ...base, title: 'a' }).subtasks).toEqual([]);
+    expect(task.subtasks).toEqual([{ title: 'Uno dos', done: true }]);
+    expect(editTask(task, { title: 'b' }, now).subtasks).toEqual(task.subtasks);
+    expect(editTask(task, { subtasks: [] }, now).subtasks).toEqual([]);
+
+    const withSubtasks = (titles: string[]) => () =>
+      newTask({ ...base, title: 'a', subtasks: titles.map((t) => ({ title: t, done: false })) });
+    expect(withSubtasks([' '])).toThrow(TaskValidationError);
+    expect(withSubtasks(['x'.repeat(201)])).toThrow('200');
+    expect(withSubtasks(Array(51).fill('x'))).toThrow('50');
+  });
+
   it('el grupo de origen solo existe en tareas de otro servicio', () => {
     const externa = { ...base, title: 'a', source: 'proyectos', externalId: 'p-1' };
     expect(newTask({ ...externa, sourceGroup: '  Rediseño   web ' }).sourceGroup).toBe(

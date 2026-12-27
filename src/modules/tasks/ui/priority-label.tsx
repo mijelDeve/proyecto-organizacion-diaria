@@ -3,7 +3,7 @@ import { cn } from '@/shared/ui/utils';
 import type { TaskPriority } from '../domain/task-priority';
 import { PRIORITY_LABELS } from './labels';
 
-const ICONS = { high: ChevronsUpIcon, medium: EqualIcon, low: ChevronDownIcon };
+export const PRIORITY_ICONS = { high: ChevronsUpIcon, medium: EqualIcon, low: ChevronDownIcon };
 
 /** Prioridad con icono y texto, nunca solo color. La media se muestra discreta. */
 export function PriorityLabel({
@@ -13,7 +13,7 @@ export function PriorityLabel({
   priority: TaskPriority;
   className?: string;
 }) {
-  const Icon = ICONS[priority];
+  const Icon = PRIORITY_ICONS[priority];
   return (
     <span
       className={cn(

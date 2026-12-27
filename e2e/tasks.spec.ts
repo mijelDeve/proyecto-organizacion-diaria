@@ -57,6 +57,60 @@ test('crear con solo el título, editar, completar y eliminar', async ({ page },
   await expect(taskButton(page, edited)).toHaveCount(0);
 });
 
+test('añadir, marcar y quitar subtareas', async ({ page }, testInfo) => {
+  const title = unique('Con subtareas', testInfo);
+  await page.goto('/');
+  await openNewTaskForm(page);
+  await titleInput(page).fill(title);
+  const newSubtask = page.getByRole('textbox', { name: 'Nueva subtarea' });
+  await newSubtask.fill('Uno');
+  await newSubtask.press('Enter');
+  await newSubtask.fill('Dos');
+  await page.getByRole('button', { name: 'Añadir subtarea' }).click();
+  await newSubtask.fill('Tres'); // sin pulsar «Añadir»: también se guarda
+  await page.getByRole('button', { name: 'Crear', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(taskButton(page, title)).toContainText('0/3');
+
+  await taskButton(page, title).click();
+  await page.getByRole('checkbox', { name: 'Subtarea hecha: Uno' }).click();
+  await page.getByRole('button', { name: 'Quitar subtarea: Dos' }).click();
+  await page.screenshot({ path: testInfo.outputPath('subtareas.png') });
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.goto('/?vista=kanban');
+  await expect(taskButton(page, title)).toContainText('1/2');
+  await taskButton(page, title).click();
+  await expect(page.getByRole('checkbox', { name: 'Subtarea hecha: Uno' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Subtarea hecha: Tres' })).not.toBeChecked();
+});
+
+test('agrupar el listado por prioridad y por categoría', async ({ page }, testInfo) => {
+  const title = unique('Agrupada', testInfo);
+  await page.goto('/');
+  await openNewTaskForm(page);
+  await titleInput(page).fill(title);
+  await page.getByRole('dialog').locator('label', { hasText: 'Alta' }).click();
+  await page.getByRole('dialog').getByLabel('Categoría').selectOption({ label: 'Casa' });
+  await page.getByRole('button', { name: 'Crear', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const grouping = page.getByRole('navigation', { name: 'Agrupar por' });
+  const inSection = (name: string) =>
+    page.getByRole('region', { name, exact: true }).getByRole('button', { name: title });
+  await grouping.getByRole('link', { name: 'Prioridad' }).click();
+  await expect(page).toHaveURL(/agrupar=prioridad/);
+  await expect(inSection('Prioridad alta')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('prioridad.png') });
+
+  await grouping.getByRole('link', { name: 'Categoría' }).click();
+  await expect(inSection('Casa')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('categoria.png') });
+  await page.reload();
+  await expect(inSection('Casa')).toBeVisible();
+});
+
 test('el título es obligatorio y la fecha se puede quitar', async ({ page }, testInfo) => {
   const title = unique('Sin fecha', testInfo);
   await page.goto('/');
@@ -200,7 +254,14 @@ test('atajos de teclado N y /', async ({ page }, testInfo) => {
 });
 
 test('sin desbordes horizontales', async ({ page }) => {
-  for (const path of ['/', '/?vista=kanban', '/?fecha=todas', '/categorias']) {
+  for (const path of [
+    '/',
+    '/?vista=kanban',
+    '/?fecha=todas',
+    '/?agrupar=prioridad',
+    '/?agrupar=categoria',
+    '/categorias',
+  ]) {
     await page.goto(path);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

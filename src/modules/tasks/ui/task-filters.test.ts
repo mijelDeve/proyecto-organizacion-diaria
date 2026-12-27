@@ -5,26 +5,34 @@ describe('filtros en la URL', () => {
   it('usa los valores predeterminados si faltan o son inválidos', () => {
     expect(parseTaskFilters({})).toEqual({
       view: 'list',
+      grouping: 'date',
       date: { kind: 'today' },
       allCompleted: false,
     });
     expect(
       parseTaskFilters({
         vista: 'tabla',
+        agrupar: 'color',
         fecha: '2026-02-30',
         prioridad: 'urgente',
         categoria: 'x',
         origen: 'NO VALE',
       }),
-    ).toEqual({ view: 'list', date: { kind: 'today' }, allCompleted: false });
+    ).toEqual({
+      view: 'list',
+      grouping: 'date',
+      date: { kind: 'today' },
+      allCompleted: false,
+    });
   });
 
   it('lee y escribe todos los filtros', () => {
     const query =
-      '?vista=kanban&fecha=proximos-7-dias&categoria=11111111-1111-4111-8111-111111111111&prioridad=high&origen=proyectos&q=pan&completadas=todas';
+      '?vista=kanban&agrupar=categoria&fecha=proximos-7-dias&categoria=11111111-1111-4111-8111-111111111111&prioridad=high&origen=proyectos&q=pan&completadas=todas';
     const filters = parseTaskFilters(new URLSearchParams(query));
     expect(filters).toEqual({
       view: 'kanban',
+      grouping: 'category',
       date: { kind: 'upcoming' },
       categoryId: '11111111-1111-4111-8111-111111111111',
       priority: 'high',

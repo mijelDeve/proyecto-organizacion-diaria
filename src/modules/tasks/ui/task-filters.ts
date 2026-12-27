@@ -3,12 +3,15 @@ import { isTaskPriority, type TaskPriority } from '../domain/task-priority';
 import { SOURCE_PATTERN } from '../domain/task-source';
 
 export type TaskViewMode = 'list' | 'kanban';
+/** Cómo se agrupa el listado. El kanban no la usa. */
+export type TaskGrouping = 'date' | 'priority' | 'category';
 export type DateFilterKind = 'today' | 'tomorrow' | 'upcoming' | 'none' | 'all';
 export type DateFilterValue = { kind: DateFilterKind } | { kind: 'date'; date: CalendarDate };
 
 /** Estado de la pantalla de tareas. Vive en la URL. */
 export type TaskFilters = {
   view: TaskViewMode;
+  grouping: TaskGrouping;
   date: DateFilterValue;
   categoryId?: string;
   priority?: TaskPriority;
@@ -26,6 +29,13 @@ export const DATE_OPTIONS: { kind: DateFilterKind; param: string; label: string 
   { kind: 'upcoming', param: 'proximos-7-dias', label: 'Próximos 7 días' },
   { kind: 'none', param: 'sin-fecha', label: 'Sin fecha' },
   { kind: 'all', param: 'todas', label: 'Todas' },
+];
+
+/** Opciones de agrupación del listado y su valor en la URL (`?agrupar=`). */
+export const GROUPING_OPTIONS: { grouping: TaskGrouping; param: string; label: string }[] = [
+  { grouping: 'date', param: 'fecha', label: 'Fecha' },
+  { grouping: 'priority', param: 'prioridad', label: 'Prioridad' },
+  { grouping: 'category', param: 'categoria', label: 'Categoría' },
 ];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,6 +58,7 @@ export function parseTaskFilters(params: RawParams): TaskFilters {
       ? { kind: 'date', date: fecha }
       : { kind: 'today' };
 
+  const agrupar = read(params, 'agrupar');
   const categoryId = read(params, 'categoria');
   const priority = read(params, 'prioridad');
   const source = read(params, 'origen');
@@ -58,6 +69,7 @@ export function parseTaskFilters(params: RawParams): TaskFilters {
 
   return {
     view: read(params, 'vista') === 'kanban' ? 'kanban' : 'list',
+    grouping: GROUPING_OPTIONS.find((o) => o.param === agrupar)?.grouping ?? 'date',
     date,
     categoryId: categoryId && UUID.test(categoryId) ? categoryId.toLowerCase() : undefined,
     priority: priority && isTaskPriority(priority) ? priority : undefined,
@@ -72,6 +84,9 @@ export function parseTaskFilters(params: RawParams): TaskFilters {
 export function filtersToQuery(filters: TaskFilters): string {
   const params = new URLSearchParams();
   if (filters.view === 'kanban') params.set('vista', 'kanban');
+  if (filters.grouping !== 'date') {
+    params.set('agrupar', GROUPING_OPTIONS.find((o) => o.grouping === filters.grouping)!.param);
+  }
   if (filters.date.kind === 'date') params.set('fecha', filters.date.date);
   else if (filters.date.kind !== 'today') {
     const kind = filters.date.kind;

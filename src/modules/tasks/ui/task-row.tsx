@@ -11,11 +11,20 @@ type TaskRowProps = {
   category?: CategoryOption;
   days: DayContext;
   showDate: boolean;
+  showPriority: boolean;
   onOpen: (task: TaskView) => void;
   onToggle: (task: TaskView, done: boolean) => void;
 };
 
-export function TaskRow({ task, category, days, showDate, onOpen, onToggle }: TaskRowProps) {
+export function TaskRow({
+  task,
+  category,
+  days,
+  showDate,
+  showPriority,
+  onOpen,
+  onToggle,
+}: TaskRowProps) {
   const isDone = task.status === 'done';
   return (
     <li className="hover:bg-accent/50 flex items-start rounded-lg transition-colors duration-150">
@@ -42,7 +51,13 @@ export function TaskRow({ task, category, days, showDate, onOpen, onToggle }: Ta
         >
           {task.title}
         </span>
-        <TaskMeta task={task} category={category} days={days} showDate={showDate} />
+        <TaskMeta
+          task={task}
+          category={category}
+          days={days}
+          showDate={showDate}
+          showPriority={showPriority}
+        />
       </button>
     </li>
   );

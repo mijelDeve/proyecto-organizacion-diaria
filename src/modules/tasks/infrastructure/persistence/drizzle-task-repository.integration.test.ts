@@ -49,10 +49,18 @@ describe('DrizzleTaskRepository', () => {
       source: 'proyectos',
       externalId: 'p-1',
       externalUrl: 'https://proyectos.example.com/1',
+      subtasks: [
+        { title: 'Segunda', done: true },
+        { title: 'Primera', done: false },
+      ],
     });
     expect(await repo.insert(original)).toBe('inserted');
     expect(await repo.findById(original.id)).toEqual(original);
     expect(await repo.findByExternalId('proyectos', 'p-1')).toEqual(original);
+
+    const edited = { ...original, subtasks: [{ title: 'Única', done: true }] };
+    await repo.save(edited);
+    expect(await repo.findById(original.id)).toEqual(edited);
   });
 
   it('filtra igual que la regla de dominio', async () => {

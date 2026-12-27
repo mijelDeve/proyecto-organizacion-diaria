@@ -4,6 +4,7 @@ import {
   date,
   doublePrecision,
   index,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -12,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 // Única dependencia entre módulos permitida: la clave foránea entre esquemas.
 import { categories } from '@/modules/categories/infrastructure/persistence/category.schema';
+import type { Subtask } from '../../domain/task';
 import { TASK_PRIORITIES } from '../../domain/task-priority';
 import { TASK_STATUSES } from '../../domain/task-status';
 
@@ -33,6 +35,7 @@ export const tasks = pgTable(
     externalId: text('external_id'),
     externalUrl: text('external_url'),
     sourceGroup: text('source_group'),
+    subtasks: jsonb('subtasks').$type<readonly Subtask[]>().notNull().default([]),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },

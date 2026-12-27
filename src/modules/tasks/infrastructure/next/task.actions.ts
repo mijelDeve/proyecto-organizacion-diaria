@@ -18,6 +18,10 @@ const taskFieldsSchema = z.object({
   dueDate: z.string().max(10).nullable().optional(),
   categoryId: id.nullable().optional(),
   status: z.enum(TASK_STATUSES).optional(),
+  subtasks: z
+    .array(z.object({ title: z.string().max(1000), done: z.boolean() }))
+    .max(200)
+    .optional(),
 });
 
 const moveSchema = z.object({

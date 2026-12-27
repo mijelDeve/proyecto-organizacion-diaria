@@ -17,7 +17,9 @@ import { formatDay } from './labels';
 import { FiltersPanelButton, TaskFiltersBar } from './task-filters-bar';
 import { defaultDueDate, filtersToQuery, hasPanelFilters, type TaskFilters } from './task-filters';
 import { TaskFormSheet, type TaskFormTarget } from './task-form';
+import { GroupingSwitch } from './grouping-switch';
 import { KanbanBoard } from './kanban-board';
+import { regroupTasks } from './regroup-tasks';
 import { TaskList } from './task-list';
 import { ViewSwitch } from './view-switch';
 import type { CategoryOption } from './types';
@@ -80,7 +82,10 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
     const status = statusOverrides.get(task.id);
     return status ? { ...task, status, overdue: status === 'done' ? false : task.overdue } : task;
   };
-  const groups = board.groups.map((group) => ({ ...group, tasks: group.tasks.map(withOverrides) }));
+  const groups = regroupTasks(board.groups, filters.grouping, categories).map((group) => ({
+    ...group,
+    tasks: group.tasks.map(withOverrides),
+  }));
 
   function toggle(task: TaskView, done: boolean) {
     startTransition(async () => {
@@ -232,6 +237,7 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
         />
 
         <div className="mt-6">
+          {!kanban && groups.length > 0 && <GroupingSwitch filters={filters} />}
           {groups.length === 0 ? (
             <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-14 text-center">
               <p className="text-muted-foreground">

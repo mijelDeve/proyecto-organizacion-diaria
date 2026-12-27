@@ -11,6 +11,7 @@ Este archivo es la especificación y las reglas del proyecto. Ante la duda, elig
 **Incluye**
 - Crear, editar, completar y eliminar tareas.
 - Asignar a cada tarea una fecha (opcional), una prioridad y una categoría (opcional).
+- Subtareas simples dentro de una tarea, con título y casilla.
 - Crear, editar y eliminar categorías, con nombre y color.
 - Vista kanban y vista de listado sobre los mismos datos.
 - Filtros por fecha, categoría, prioridad y origen, y búsqueda por título.
@@ -18,7 +19,7 @@ Este archivo es la especificación y las reglas del proyecto. Ante la duda, elig
 
 **No incluye (no lo agregues sin que se pida)**
 - Login, usuarios, roles o sesiones.
-- Subtareas, etiquetas, comentarios, adjuntos, recurrencia, recordatorios o notificaciones.
+- Etiquetas, comentarios, adjuntos, recurrencia, recordatorios o notificaciones.
 - Columnas de kanban configurables.
 - Tiempo real, webhooks, modo offline o API abierta a terceros.
 - El sistema de proyectos: es otra aplicación. Aquí no existen tablas ni pantallas de proyectos.
@@ -122,6 +123,7 @@ src/
 | `source` | Origen: `manual` o el nombre del servicio, como `proyectos`. No cambia nunca |
 | `externalId` | Identificador en el servicio de origen, máximo 200 caracteres. `null` si es manual |
 | `externalUrl` | Enlace `http` o `https` opcional al elemento original |
+| `subtasks` | Lista ordenada de `{ title, done }`, máximo 50, con título de 1 a 200 caracteres |
 | `createdAt`, `updatedAt` | Instantes |
 
 Reglas:
@@ -129,6 +131,7 @@ Reglas:
 - Una tarea está **vencida** si `dueDate` es anterior a hoy y no está en `done`.
 - Una tarea nueva va al inicio de su columna.
 - `update-task` también admite cambiar `status`. Si cambia, la tarea va al inicio de la columna de destino.
+- Las subtareas no cambian el estado de la tarea, ni al revés. Al editar se reemplaza la lista completa.
 - Una tarea `manual` no tiene `externalId`. Una de otro servicio siempre lo tiene, y el par (`source`, `externalId`) es único.
 
 ### Categoría
@@ -152,6 +155,7 @@ Reglas:
 
 - Tablas `tasks` y `categories`, con columnas en `snake_case`.
 - `due_date` es `date` (en Drizzle, `mode: "string"`). Los instantes son `timestamptz`. `position` es `double precision`.
+- `subtasks` es `jsonb` con valor por defecto `[]`: se lee y se guarda siempre con su tarea.
 - `status` y `priority` son `text` con restricción `CHECK`.
 - `tasks.category_id` referencia a `categories.id` con `ON DELETE SET NULL`.
 - Restricción única sobre `(source, external_id)` en `tasks`, y un `CHECK` que exija `external_id` salvo cuando `source` sea `manual`.
@@ -178,7 +182,7 @@ Toda la interfaz está en español.
 
 ### Tareas (`/`)
 
-La URL guarda el estado: `?vista=kanban|lista&fecha=hoy&categoria=<id>&prioridad=high&origen=proyectos&q=texto`. Un valor inválido se ignora y se usa el predeterminado. Sin `vista`, se muestra el listado.
+La URL guarda el estado: `?vista=kanban|lista&agrupar=prioridad|categoria&fecha=hoy&categoria=<id>&prioridad=high&origen=proyectos&q=texto`. Un valor inválido se ignora y se usa el predeterminado. Sin `vista`, se muestra el listado.
 
 Filtro de fecha:
 
@@ -196,6 +200,7 @@ En «Todas» y «Sin fecha», muestra solo las completadas de los últimos 7 dí
 **Listado**
 - Agrupado por fecha: Vencidas, Hoy, Mañana, fechas siguientes, Sin fecha y Completadas (plegada).
 - Dentro de cada grupo, ordena por prioridad de alta a baja y luego por `position`.
+- «Agrupar por» cambia los grupos a Prioridad (de alta a baja, cada uno ordenado por fecha) o Categoría (cada uno ordenado por prioridad y fecha, con «Sin categoría» al final). Los grupos vacíos no se muestran y Completadas sigue al final.
 - Cada fila tiene casilla para completar, título, categoría, prioridad y fecha. Al pulsar la fila se abre la edición.
 - Desmarcar la casilla devuelve la tarea a `todo`.
 
@@ -207,6 +212,7 @@ En «Todas» y «Sin fecha», muestra solo las completadas de los últimos 7 dí
 **Crear y editar**
 - Un único formulario para ambos casos. Solo el título es obligatorio.
 - Atajos de fecha: Hoy, Mañana, Sin fecha y calendario. Al crear, la fecha predeterminada es la del filtro si corresponde a un solo día. En los demás filtros es hoy, salvo «Sin fecha», que no asigna ninguna.
+- Las subtareas se añaden, marcan, renombran y quitan en el formulario, y se guardan con la tarea. El listado y el kanban muestran el progreso (`2/5`).
 - Eliminar está dentro del formulario de edición y pide confirmación.
 
 **Tareas de otros servicios**
@@ -300,6 +306,7 @@ Reglas:
 - Los listados usan paginación por cursor, con un máximo de 100 elementos, ordenados por `updatedAt` e `id`.
 - Los errores tienen la forma `{ "error": { "code", "message", "fields"? } }`, con `400`, `401`, `404`, `409` o `500`, sin detalles internos.
 - Las claves se comparan en tiempo constante y nunca se registran en logs. No habilites CORS: la API se llama de servidor a servidor.
+- Las subtareas no forman parte de la API v1.
 - El contrato se documenta en `docs/api.md`, con ejemplos de `curl`. Un cambio incompatible exige `/api/v2`.
 
 ## 10. Seguridad sin login

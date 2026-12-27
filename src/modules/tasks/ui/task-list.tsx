@@ -2,15 +2,18 @@
 
 import { ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
-import type { TaskGroup } from '../application/list-tasks';
+import { CategoryDot } from '@/shared/ui/category-dot';
+import { cn } from '@/shared/ui/utils';
 import type { TaskView } from '../application/task-view';
-import { formatDay } from './labels';
+import { formatDay, PRIORITY_LABELS } from './labels';
+import { PRIORITY_ICONS } from './priority-label';
+import type { ListGroup } from './regroup-tasks';
 import type { DayContext } from './task-meta';
 import { TaskRow } from './task-row';
 import type { CategoryOption } from './types';
 
 type TaskListProps = {
-  groups: TaskGroup[];
+  groups: ListGroup[];
   categories: Map<string, CategoryOption>;
   days: DayContext;
   /** Enlace a «Ver todas las completadas», si las completadas están limitadas a 7 días. */
@@ -19,7 +22,7 @@ type TaskListProps = {
   onToggle: (task: TaskView, done: boolean) => void;
 };
 
-function groupTitle(group: TaskGroup, today: string): string {
+function groupTitle(group: ListGroup, today: string): string {
   switch (group.kind) {
     case 'overdue':
       return 'Vencidas';
@@ -31,11 +34,29 @@ function groupTitle(group: TaskGroup, today: string): string {
       return 'Sin fecha';
     case 'done':
       return 'Completadas';
+    case 'priority':
+      return `Prioridad ${PRIORITY_LABELS[group.priority].toLowerCase()}`;
+    case 'category':
+      return group.category?.name ?? 'Sin categoría';
     case 'date': {
       const label = formatDay(group.date!, today);
       return label.charAt(0).toUpperCase() + label.slice(1);
     }
   }
+}
+
+/** Icono de prioridad o punto de color de la categoría, junto al título del grupo. */
+function GroupMark({ group }: { group: ListGroup }) {
+  if (group.kind === 'priority') {
+    const Icon = PRIORITY_ICONS[group.priority];
+    return (
+      <Icon className={cn('size-4', group.priority === 'high' && 'text-primary')} aria-hidden />
+    );
+  }
+  if (group.kind === 'category' && group.category) {
+    return <CategoryDot color={group.category.color} />;
+  }
+  return null;
 }
 
 export function TaskList({
@@ -46,15 +67,21 @@ export function TaskList({
   onOpen,
   onToggle,
 }: TaskListProps) {
-  const renderRows = (group: TaskGroup) => (
+  const renderRows = (group: ListGroup) => (
     <ul className="flex flex-col">
       {group.tasks.map((task) => (
         <TaskRow
           key={task.id}
           task={task}
-          category={task.categoryId ? categories.get(task.categoryId) : undefined}
+          // El dato que ya da el título del grupo no se repite en cada fila
+          category={
+            group.kind !== 'category' && task.categoryId
+              ? categories.get(task.categoryId)
+              : undefined
+          }
           days={days}
-          showDate={group.kind === 'overdue' || group.kind === 'done' || group.kind === 'none'}
+          showDate={group.kind !== 'today' && group.kind !== 'tomorrow' && group.kind !== 'date'}
+          showPriority={group.kind !== 'priority'}
           onOpen={onOpen}
           onToggle={onToggle}
         />
@@ -79,6 +106,24 @@ export function TaskList({
               </summary>
               <div className="mt-1">{renderRows(group)}</div>
             </details>
+          );
+        }
+        if (group.kind === 'priority' || group.kind === 'category') {
+          return (
+            <section
+              key={group.key}
+              aria-label={title}
+              className="bg-card overflow-hidden rounded-xl border"
+            >
+              <h2 className="bg-secondary/60 flex min-h-11 items-center gap-2 border-b px-4 text-sm font-semibold">
+                <GroupMark group={group} />
+                <span className="min-w-0 truncate">{title}</span>
+                <span className="text-muted-foreground ml-auto font-normal tabular-nums">
+                  {group.tasks.length}
+                </span>
+              </h2>
+              <div className="p-1">{renderRows(group)}</div>
+            </section>
           );
         }
         return (
