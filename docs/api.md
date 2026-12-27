@@ -42,6 +42,9 @@ Las claves se comparan en tiempo constante y nunca se registran en los logs.
   "externalId": "proyecto-12-tarea-45",
   "externalUrl": "https://proyectos.example.com/12/tareas/45",
   "sourceGroup": "Rediseño web",
+  "sourceGroupId": "7c1e…",
+  "sourceGroupColor": "#f47230",
+  "kind": "task",
   "createdAt": "2026-12-21T15:04:05.123Z",
   "updatedAt": "2026-12-21T15:04:05.123Z"
 }
@@ -54,13 +57,16 @@ Las claves se comparan en tiempo constante y nunca se registran en los logs.
 | `description`            | texto o `null`                | Máximo 2000 caracteres.                                                                                                                                                                                                  |
 | `status`                 | `todo`, `in_progress`, `done` | Por defecto `todo`. Una tarea que cambia de estado va al inicio de la columna de destino.                                                                                                                                |
 | `priority`               | `low`, `medium`, `high`       | Por defecto `medium`.                                                                                                                                                                                                    |
-| `dueDate`                | `YYYY-MM-DD` o `null`         | Un día de calendario, no un instante.                                                                                                                                                                                    |
+| `dueDate`                | `YYYY-MM-DD` o `null`         | Un día de calendario, no un instante. Si la persona planea la tarea para otro día, ese día se guarda aparte: el servicio ni lo ve ni lo borra.                                                                           |
 | `categoryId`             | UUID o `null`                 | Debe existir (ver `GET /categories`).                                                                                                                                                                                    |
 | `completedAt`            | ISO 8601 o `null`             | Se asigna al pasar a `done` y vuelve a `null` al salir. Solo lectura.                                                                                                                                                    |
 | `source`                 | texto                         | El nombre del servicio. Solo lectura.                                                                                                                                                                                    |
 | `externalId`             | texto                         | Obligatorio al crear, máximo 200 caracteres. Único por servicio. No se puede modificar.                                                                                                                                  |
 | `externalUrl`            | URL `http`/`https` o `null`   | Enlace al elemento original: la interfaz muestra «Abrir en &lt;origen&gt;».                                                                                                                                              |
 | `sourceGroup`            | texto o `null`                | Grupo dentro del servicio, por ejemplo el nombre del proyecto. Máximo 80 caracteres. La interfaz lo muestra en la etiqueta de origen y permite filtrar por él. Se puede cambiar (por ejemplo, al renombrar el proyecto). |
+| `sourceGroupId`          | texto o `null`                | Identificador del grupo en el servicio. Con él, el calendario reconoce el mismo proyecto desde ambos sistemas.                                                                                                           |
+| `sourceGroupColor`       | `#RRGGBB` o `null`            | Color del grupo, para el calendario.                                                                                                                                                                                     |
+| `kind`                   | `task`, `milestone`           | Por defecto `task`. Un hito (`milestone`) se ve igual aquí, pero no se envía al calendario.                                                                                                                              |
 | `createdAt`, `updatedAt` | ISO 8601                      | Solo lectura.                                                                                                                                                                                                            |
 
 ## Endpoints
@@ -155,7 +161,7 @@ curl -sS -X PATCH "$API/tasks/5b6f0c1e-2f0b-4a53-9d8e-2b1f3c4d5e6f" \
   -d '{ "status": "done", "dueDate": null }'
 ```
 
-- Solo cambian los campos enviados. Un campo **ausente no se toca**; un campo con **`null` se vacía** (`description`, `dueDate`, `categoryId`, `externalUrl`, `sourceGroup`).
+- Solo cambian los campos enviados. Un campo **ausente no se toca**; un campo con **`null` se vacía** (`description`, `dueDate`, `categoryId`, `externalUrl`, `sourceGroup`, `sourceGroupId`, `sourceGroupColor`).
 - `title`, `priority` y `status` no admiten `null`.
 - `externalId` no se puede modificar: enviarlo responde `400`. `source` se ignora.
 - Si la interfaz y el servicio modifican el mismo campo, **prevalece el último cambio**.
@@ -179,6 +185,60 @@ curl -sS "$API/categories" -H "Authorization: Bearer $KEY"
 ```
 
 Las categorías se gestionan desde la interfaz. Si se elimina una categoría, sus tareas se conservan con `categoryId: null`.
+
+## Calendario
+
+Dos rutas solo para el sistema de calendario, con el contrato de su `CALENDARIO.md` §6. Su clave usa el nombre reservado `calendario`: `API_KEYS=proyectos:3f1c…,calendario:9d2e…`. Lee las tareas de **todos** los orígenes y las planifica; no sirve en las demás rutas, ni las otras claves sirven en estas.
+
+### Leer: `GET /eventos`
+
+```bash
+curl -sS "$API/eventos?desde=2027-01-01&hasta=2027-01-31" -H "Authorization: Bearer $KEY"
+curl -sS "$API/eventos?sinFecha=true" -H "Authorization: Bearer $KEY"
+```
+
+```json
+{
+  "eventos": [
+    {
+      "id": "tarea-5b6f0c1e-…",
+      "origen": "mis-tareas",
+      "tipo": "tarea",
+      "titulo": "Preparar propuesta",
+      "todoElDia": false,
+      "inicio": "2027-01-14T20:00:00.000Z",
+      "fin": "2027-01-14T21:00:00.000Z",
+      "zonaHoraria": "America/Lima",
+      "estado": "por_hacer",
+      "proyecto": { "id": "7c1e…", "nombre": "Rediseño web", "color": "#f47230" },
+      "enlace": "/?tarea=5b6f0c1e-…",
+      "fechaLimite": "2027-01-15",
+      "modificadoEn": "2027-01-10T20:12:00.000Z"
+    }
+  ],
+  "siguienteCursor": null
+}
+```
+
+- `desde` y `hasta` son inclusivos, en `APP_TIMEZONE`. Incluye lo que empezó el día anterior y pasa la medianoche.
+- `sinFecha=true` devuelve las tareas pendientes sin día, con `inicio` y `fin` en `null`.
+- Sin hora, `todoElDia` es `true` e `inicio` y `fin` son el mismo `YYYY-MM-DD`.
+- `enlace` es relativo a la dirección de Mis Tareas y abre la tarea.
+- `fechaLimite` solo está en tareas de otro servicio: es su `dueDate`.
+- Páginas de 200. Los hitos no se incluyen.
+
+### Planificar: `PATCH /tareas/{id}/planificacion`
+
+```bash
+curl -sS -X PATCH "$API/tareas/tarea-5b6f0c1e-…/planificacion" \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{ "dia": "2027-01-14", "horaInicio": "15:00", "duracionMinutos": 60, "modificadoEn": "2027-01-10T20:12:00.000Z" }'
+```
+
+- Solo cambian los campos enviados: `dia`, `horaInicio`, `duracionMinutos` (15 a 1440; 60 si no se indica) y `completada`.
+- `dia: null` la deja sin día y `horaInicio: null`, de todo el día.
+- `modificadoEn` es obligatorio. Si la tarea cambió después, responde `409` con `error` y la versión actual en `evento`, sin sobrescribir.
+- Responde `{ "evento": … }` con la tarea actualizada.
 
 ## Errores
 

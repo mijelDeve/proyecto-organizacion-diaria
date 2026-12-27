@@ -1,5 +1,5 @@
 import type { CalendarDate } from '@/shared/domain/calendar-date';
-import { isOverdue, type Subtask, type Task } from '../domain/task';
+import { isOverdue, taskDay, type Subtask, type Task, type TaskKind } from '../domain/task';
 import type { TaskPriority } from '../domain/task-priority';
 import type { TaskStatus } from '../domain/task-status';
 
@@ -11,6 +11,8 @@ export type TaskView = {
   status: TaskStatus;
   priority: TaskPriority;
   dueDate: CalendarDate | null;
+  /** El día que se muestra: el planeado o, si no hay, `dueDate`. */
+  day: CalendarDate | null;
   categoryId: string | null;
   position: number;
   completedAt: string | null;
@@ -18,6 +20,9 @@ export type TaskView = {
   externalId: string | null;
   externalUrl: string | null;
   sourceGroup: string | null;
+  sourceGroupId: string | null;
+  sourceGroupColor: string | null;
+  kind: TaskKind;
   subtasks: readonly Subtask[];
   createdAt: string;
   updatedAt: string;
@@ -32,6 +37,7 @@ export function toTaskView(task: Task, today: CalendarDate): TaskView {
     status: task.status,
     priority: task.priority,
     dueDate: task.dueDate,
+    day: taskDay(task),
     categoryId: task.categoryId,
     position: task.position,
     completedAt: task.completedAt?.toISOString() ?? null,
@@ -39,6 +45,9 @@ export function toTaskView(task: Task, today: CalendarDate): TaskView {
     externalId: task.externalId,
     externalUrl: task.externalUrl,
     sourceGroup: task.sourceGroup,
+    sourceGroupId: task.sourceGroupId,
+    sourceGroupColor: task.sourceGroupColor,
+    kind: task.kind,
     subtasks: task.subtasks,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),

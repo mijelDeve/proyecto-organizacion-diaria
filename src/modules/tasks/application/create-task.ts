@@ -1,6 +1,6 @@
 import { today, type Clock } from '@/shared/domain/clock';
 import type { IdGenerator } from '@/shared/domain/id-generator';
-import { newTask, type Subtask } from '../domain/task';
+import { newTask, type Subtask, type TaskKind } from '../domain/task';
 import type { TaskRepository } from '../domain/task-repository';
 import { MANUAL_SOURCE } from '../domain/task-source';
 import { topPosition } from '../domain/task-position';
@@ -18,6 +18,9 @@ export type CreateTaskInput = {
   externalId?: string | null;
   externalUrl?: string | null;
   sourceGroup?: string | null;
+  sourceGroupId?: string | null;
+  sourceGroupColor?: string | null;
+  kind?: TaskKind;
   subtasks?: readonly Subtask[];
 };
 

@@ -4,6 +4,7 @@ import {
   between,
   count,
   eq,
+  gt,
   gte,
   ilike,
   isNotNull,
@@ -20,12 +21,14 @@ import {
   type Database,
   type DatabaseExecutor,
 } from '@/shared/infrastructure/database';
+import { addDays } from '@/shared/domain/calendar-date';
 import type { Task } from '../../domain/task';
 import type { DateCriteria, TaskCriteria } from '../../domain/task-criteria';
 import { TaskCategoryNotFoundError } from '../../domain/task-errors';
 import { POSITION_STEP } from '../../domain/task-position';
 import {
   groupSources,
+  type CalendarTaskQuery,
   type SourceTaskQuery,
   type TaskRepository,
 } from '../../domain/task-repository';
@@ -36,22 +39,25 @@ import { tasks } from './task.schema';
 
 const FOREIGN_KEY_VIOLATION = '23503';
 
-const overdue = (today: string) => and(lt(tasks.dueDate, today), ne(tasks.status, 'done'));
+/** El día de la tarea, como `taskDay` en el dominio. */
+const day = sql<string>`coalesce(${tasks.plannedDate}, ${tasks.dueDate})`;
+
+const overdue = (today: string) => and(lt(day, today), ne(tasks.status, 'done'));
 
 function dateCondition(date: DateCriteria): SQL | undefined {
   switch (date.kind) {
     case 'today':
       return or(
         overdue(date.today),
-        eq(tasks.dueDate, date.today),
+        eq(day, date.today),
         gte(tasks.completedAt, date.completedSince),
       );
     case 'upcoming':
-      return or(overdue(date.today), between(tasks.dueDate, date.today, date.until));
+      return or(overdue(date.today), between(day, date.today, date.until));
     case 'on':
-      return eq(tasks.dueDate, date.date);
+      return eq(day, date.date);
     case 'none':
-      return isNull(tasks.dueDate);
+      return isNull(day);
     case 'all':
       return undefined;
   }
@@ -123,6 +129,22 @@ export class DrizzleTaskRepository implements TaskRepository {
     }
   }
 
+  async saveIfUnchanged(task: Task, expected: Date) {
+    const { id: _id, source: _source, externalId: _externalId, ...fields } = toTaskRow(task);
+    const saved = await this.db
+      .update(tasks)
+      .set(fields)
+      // El instante viaja con milisegundos; PostgreSQL guarda microsegundos
+      .where(
+        and(
+          eq(tasks.id, task.id),
+          sql`date_trunc('milliseconds', ${tasks.updatedAt}) = ${expected.toISOString()}::timestamptz`,
+        ),
+      )
+      .returning({ id: tasks.id });
+    return saved.length > 0;
+  }
+
   async delete(id: string) {
     const deleted = await this.db.delete(tasks).where(eq(tasks.id, id)).returning({ id: tasks.id });
     return deleted.length > 0;
@@ -167,6 +189,31 @@ export class DrizzleTaskRepository implements TaskRepository {
       .where(ne(tasks.source, MANUAL_SOURCE))
       .orderBy(tasks.source, tasks.sourceGroup);
     return groupSources(rows);
+  }
+
+  async listForCalendar({ days, afterId, limit }: CalendarTaskQuery) {
+    const rows = await this.db
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.kind, 'task'),
+          afterId ? gt(tasks.id, afterId) : undefined,
+          days === 'none'
+            ? and(isNull(day), ne(tasks.status, 'done'))
+            : or(
+                between(day, days.from, days.to),
+                // Empezó el día anterior y pasa la medianoche
+                and(
+                  eq(day, addDays(days.from, -1)),
+                  sql`extract(epoch from ${tasks.startTime}) / 60 + ${tasks.durationMinutes} > 1440`,
+                ),
+              ),
+        ),
+      )
+      .orderBy(tasks.id)
+      .limit(limit);
+    return rows.map(toTask);
   }
 
   async listBySource(query: SourceTaskQuery) {

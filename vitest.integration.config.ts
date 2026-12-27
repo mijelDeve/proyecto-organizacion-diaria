@@ -21,8 +21,8 @@ export default defineConfig({
     env: {
       DATABASE_URL: TEST_DATABASE_URL,
       APP_TIMEZONE: 'America/Lima',
-      // Claves de prueba (no son secretas): dos servicios para comprobar el aislamiento
-      API_KEYS: `proyectos:${'p'.repeat(64)},compras:${'c'.repeat(64)}`,
+      // Claves de prueba (no son secretas): dos servicios para comprobar el aislamiento, y el calendario
+      API_KEYS: `proyectos:${'p'.repeat(64)},compras:${'c'.repeat(64)},calendario:${'k'.repeat(64)}`,
     },
     globalSetup: ['./src/shared/infrastructure/testing/integration-global-setup.ts'],
     fileParallelism: false,

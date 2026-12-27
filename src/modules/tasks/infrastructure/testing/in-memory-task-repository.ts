@@ -1,9 +1,11 @@
-import type { Task } from '../../domain/task';
+import { addDays } from '@/shared/domain/calendar-date';
+import { taskDay, type Task } from '../../domain/task';
 import { matchesCriteria, type TaskCriteria } from '../../domain/task-criteria';
 import { TaskCategoryNotFoundError } from '../../domain/task-errors';
 import { POSITION_STEP } from '../../domain/task-position';
 import {
   groupSources,
+  type CalendarTaskQuery,
   type SourceTaskQuery,
   type TaskRepository,
 } from '../../domain/task-repository';
@@ -100,6 +102,27 @@ export class InMemoryTaskRepository implements TaskRepository {
         .filter((t) => t.source !== MANUAL_SOURCE)
         .map((t) => ({ source: t.source, group: t.sourceGroup })),
     );
+  }
+
+  async saveIfUnchanged(task: Task, expected: Date) {
+    if (this.rows.get(task.id)?.updatedAt.getTime() !== expected.getTime()) return false;
+    await this.save(task);
+    return true;
+  }
+
+  async listForCalendar({ days, afterId, limit }: CalendarTaskQuery) {
+    const touches = (t: Task) => {
+      const day = taskDay(t);
+      if (days === 'none') return day === null && t.status !== 'done';
+      if (day === null) return false;
+      const [hours, minutes] = (t.startTime ?? '00:00').split(':').map(Number) as [number, number];
+      const crosses = hours * 60 + minutes + (t.durationMinutes ?? 0) > 1440;
+      return (day >= days.from && day <= days.to) || (crosses && addDays(day, 1) === days.from);
+    };
+    return this.all()
+      .filter((t) => t.kind === 'task' && (!afterId || t.id > afterId) && touches(t))
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+      .slice(0, limit);
   }
 
   async listBySource(query: SourceTaskQuery) {

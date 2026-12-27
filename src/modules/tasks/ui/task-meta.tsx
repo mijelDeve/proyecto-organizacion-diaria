@@ -32,7 +32,7 @@ export function TaskMeta({
         </span>
       )}
       {showPriority && <PriorityLabel priority={task.priority} />}
-      {showDate && task.dueDate && (
+      {showDate && task.day && (
         <span
           className={cn(
             'inline-flex items-center gap-1',
@@ -41,7 +41,7 @@ export function TaskMeta({
         >
           <CalendarIcon className="size-3.5" aria-hidden />
           {task.overdue && <span className="sr-only">Vencida:</span>}
-          {relativeDay(task.dueDate, days.today, days.tomorrow, days.yesterday)}
+          {relativeDay(task.day, days.today, days.tomorrow, days.yesterday)}
         </span>
       )}
       {task.subtasks.length > 0 && (

@@ -28,6 +28,8 @@ type TasksScreenProps = {
   board: TaskBoard;
   categories: CategoryOption[];
   filters: TaskFilters;
+  /** La tarea de `/?tarea=<id>`, para abrirla al llegar. */
+  linkedTask?: TaskView | null;
 };
 
 /** Un atajo no se dispara mientras se escribe en un campo. */
@@ -51,7 +53,7 @@ const EMPTY_MESSAGES: Record<TaskFilters['date']['kind'], string> = {
   date: 'Nada previsto para ese día.',
 };
 
-export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
+export function TasksScreen({ board, categories, filters, linkedTask = null }: TasksScreenProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [formTarget, setFormTarget] = useState<TaskFormTarget | null>(null);
@@ -121,6 +123,19 @@ export function TasksScreen({ board, categories, filters }: TasksScreenProps) {
       dueDate: defaultDueDate(filters.date, days.today, days.tomorrow),
     });
   }, [wantsNew, searchParams, router, filters.date, days]);
+
+  // `/?tarea=<id>` (desde el calendario) abre esa tarea y limpia la dirección
+  const wantsTask = searchParams.has('tarea');
+  useEffect(() => {
+    if (!wantsTask) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('tarea');
+    const query = params.toString();
+    router.replace(query ? `/?${query}` : '/', { scroll: false });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- abre la tarea una sola vez al llegar
+    if (linkedTask) setFormTarget({ mode: 'edit', task: linkedTask });
+    else toast.error('La tarea no existe o fue eliminada.');
+  }, [wantsTask, linkedTask, searchParams, router]);
 
   // Actualización automática (p. ej. tareas creadas por otros servicios): al recuperar el foco y
   // cada 60 s mientras la página está visible, salvo con un formulario abierto o un arrastre en curso.

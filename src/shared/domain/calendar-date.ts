@@ -74,12 +74,16 @@ function offsetMs(instant: Date, timeZone: string): number {
 }
 
 /** Instante en que empieza el día `date` en `timeZone`. */
-export function startOfDayIn(date: CalendarDate, timeZone: string): Date {
+export const startOfDayIn = (date: CalendarDate, timeZone: string): Date =>
+  instantIn(date, 0, timeZone);
+
+/** Instante en que el reloj de `timeZone` marca `minutes` después de medianoche del día `date`. */
+export function instantIn(date: CalendarDate, minutes: number, timeZone: string): Date {
   const [y, m, d] = parts(date);
-  const utcMidnight = Date.UTC(y, m - 1, d);
+  const local = Date.UTC(y, m - 1, d, 0, minutes);
   // Dos pasadas bastan para ajustar el desfase, incluso con cambio de horario.
-  let guess = utcMidnight - offsetMs(new Date(utcMidnight), timeZone);
-  guess = utcMidnight - offsetMs(new Date(guess), timeZone);
+  let guess = local - offsetMs(new Date(local), timeZone);
+  guess = local - offsetMs(new Date(guess), timeZone);
   return new Date(guess);
 }
 

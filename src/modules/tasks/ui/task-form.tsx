@@ -118,7 +118,7 @@ function TaskFormBody({
   const [title, setTitle] = useState(editing?.title ?? '');
   const [description, setDescription] = useState(editing?.description ?? '');
   const [dueDate, setDueDate] = useState<CalendarDate | null>(
-    editing ? editing.dueDate : target.mode === 'create' ? target.dueDate : null,
+    editing ? editing.day : target.mode === 'create' ? target.dueDate : null,
   );
   const [priority, setPriority] = useState<TaskPriority>(editing?.priority ?? 'medium');
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '');

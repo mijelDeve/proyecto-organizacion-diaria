@@ -25,13 +25,21 @@ import { DrizzleHabitRepository } from '@/modules/habits/infrastructure/persiste
 import { countTasksByCategory } from '@/modules/tasks/application/count-tasks-by-category';
 import { createTask, type CreateTaskInput } from '@/modules/tasks/application/create-task';
 import { deleteTask } from '@/modules/tasks/application/delete-task';
-import { getTask } from '@/modules/tasks/application/get-task';
+import { findTask, getTask } from '@/modules/tasks/application/get-task';
 import {
   listSourceTasks,
   type ListSourceTasksInput,
 } from '@/modules/tasks/application/list-source-tasks';
+import {
+  listCalendarEvents,
+  type ListCalendarEventsInput,
+} from '@/modules/tasks/application/list-calendar-events';
 import { listTasks, type ListTasksInput } from '@/modules/tasks/application/list-tasks';
 import { moveTask, type MoveTaskInput } from '@/modules/tasks/application/move-task';
+import {
+  planCalendarTask,
+  type PlanCalendarTaskInput,
+} from '@/modules/tasks/application/plan-calendar-task';
 import type { TaskScope } from '@/modules/tasks/application/task-access';
 import { updateTask, type UpdateTaskInput } from '@/modules/tasks/application/update-task';
 import { DrizzleTaskRepository } from '@/modules/tasks/infrastructure/persistence/drizzle-task-repository';
@@ -61,8 +69,11 @@ export const tasks = {
   move: (input: MoveTaskInput) => moveTask(deps(), input),
   delete: (id: string, scope?: TaskScope) => deleteTask(deps(), id, scope),
   countByCategory: () => countTasksByCategory(deps()),
+  find: (id: string) => findTask(deps(), id),
   get: (id: string, scope?: TaskScope) => getTask(deps(), id, scope),
   listForSource: (input: ListSourceTasksInput) => listSourceTasks(deps(), input),
+  listForCalendar: (input: ListCalendarEventsInput) => listCalendarEvents(deps(), input),
+  planFromCalendar: (input: PlanCalendarTaskInput) => planCalendarTask(deps(), input),
 };
 
 export const categories = {

@@ -16,13 +16,13 @@ const byPriority = (a: TaskView, b: TaskView) =>
 
 /** De la fecha más antigua a la más lejana; sin fecha, al final. */
 const byDate = (a: TaskView, b: TaskView) =>
-  a.dueDate === b.dueDate
+  a.day === b.day
     ? a.position - b.position || a.id.localeCompare(b.id)
-    : a.dueDate === null
+    : a.day === null
       ? 1
-      : b.dueDate === null
+      : b.day === null
         ? -1
-        : a.dueDate.localeCompare(b.dueDate);
+        : a.day.localeCompare(b.day);
 
 /** Reagrupa el listado. Las completadas conservan su propio grupo al final. */
 export function regroupTasks(

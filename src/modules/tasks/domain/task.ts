@@ -16,13 +16,28 @@ export const SUBTASKS_MAX = 50;
 /** Paso de una tarea. Vive dentro de ella: no tiene fecha, prioridad ni estado propios. */
 export type Subtask = Readonly<{ title: string; done: boolean }>;
 
+/** `milestone` es un hito de otro servicio: se ve igual, pero el calendario no lo recibe desde aquí. */
+export const TASK_KINDS = ['task', 'milestone'] as const;
+export type TaskKind = (typeof TASK_KINDS)[number];
+
+export const DURATION_MIN = 15;
+export const DURATION_MAX = 1440;
+const DEFAULT_DURATION = 60;
+
 export type Task = Readonly<{
   id: string;
+  kind: TaskKind;
   title: string;
   description: string | null;
   status: TaskStatus;
   priority: TaskPriority;
+  /** En una tarea manual, su día. En una de otro servicio, la fecha límite que envía el servicio. */
   dueDate: CalendarDate | null;
+  /** Día en que se planea hacer una tarea de otro servicio. El servicio no lo ve ni lo cambia. */
+  plannedDate: CalendarDate | null;
+  /** Hora de inicio `HH:MM` en `APP_TIMEZONE`. Va siempre junto con la duración y con un día. */
+  startTime: string | null;
+  durationMinutes: number | null;
   categoryId: string | null;
   /** Orden dentro de la columna del kanban: menor = más arriba. */
   position: number;
@@ -33,6 +48,9 @@ export type Task = Readonly<{
   externalUrl: string | null;
   /** Grupo dentro del origen, por ejemplo el proyecto. Solo en tareas de otro servicio. */
   sourceGroup: string | null;
+  /** Identificador y color `#RRGGBB` del grupo en su servicio, para reconocerlo en el calendario. */
+  sourceGroupId: string | null;
+  sourceGroupColor: string | null;
   /** En el orden en que se muestran. */
   subtasks: readonly Subtask[];
   createdAt: Date;
@@ -48,11 +66,16 @@ export type TaskChanges = Partial<{
   categoryId: string | null;
   externalUrl: string | null;
   sourceGroup: string | null;
+  sourceGroupId: string | null;
+  sourceGroupColor: string | null;
+  kind: TaskKind;
+  /** El día que ve la persona: cambia `dueDate` o `plannedDate` según el origen (ver `withDay`). */
+  day: CalendarDate | null;
   /** Reemplaza la lista completa. */
   subtasks: readonly Subtask[];
 }>;
 
-export type NewTask = TaskChanges & {
+export type NewTask = Omit<TaskChanges, 'day'> & {
   id: string;
   title: string;
   status?: TaskStatus;
@@ -143,6 +166,31 @@ function sourceGroup(value: string | null | undefined, source: string): string |
   return normalized;
 }
 
+function sourceGroupId(value: string | null | undefined, source: string): string | null {
+  const id = value?.trim() ?? '';
+  if (id.length === 0) return null;
+  if (source === MANUAL_SOURCE || id.length > EXTERNAL_ID_MAX) {
+    throw new TaskValidationError('Identificador de grupo no válido.', 'sourceGroupId');
+  }
+  return id;
+}
+
+function sourceGroupColor(value: string | null | undefined, source: string): string | null {
+  if (value === null || value === undefined) return null;
+  if (source === MANUAL_SOURCE || !/^#[0-9a-f]{6}$/i.test(value)) {
+    throw new TaskValidationError('El color debe tener el formato #RRGGBB.', 'sourceGroupColor');
+  }
+  return value.toLowerCase();
+}
+
+function kind(value: string | undefined, source: string): TaskKind {
+  if (value === undefined || value === 'task') return 'task';
+  if (value !== 'milestone' || source === MANUAL_SOURCE) {
+    throw new TaskValidationError('Tipo no válido.', 'kind');
+  }
+  return value;
+}
+
 function subtasks(value: readonly Subtask[] | undefined): Subtask[] {
   const items = value ?? [];
   if (items.length > SUBTASKS_MAX) {
@@ -186,6 +234,69 @@ function origin(source: string, externalId: string | null | undefined) {
 
 // --- Reglas de la entidad -----------------------------------------------------
 
+/** El día de la tarea: el planeado o, si no se ha planificado, el de vencimiento. */
+export const taskDay = (task: Pick<Task, 'plannedDate' | 'dueDate'>): CalendarDate | null =>
+  task.plannedDate ?? task.dueDate;
+
+/** Sin día no puede haber hora. */
+const withoutOrphanTime = (task: Task): Task =>
+  taskDay(task) === null ? { ...task, startTime: null, durationMinutes: null } : task;
+
+/**
+ * Cambia el día que ve la persona. En una tarea de otro servicio se guarda aparte, para que el
+ * servicio no lo borre al volver a enviar su fecha. Sin día, se vacían ambas fechas.
+ */
+function withDay(task: Task, value: CalendarDate | null): Task {
+  const day = dueDate(value);
+  if (day === taskDay(task)) return task;
+  if (day === null) return { ...task, plannedDate: null, dueDate: null };
+  return task.source === MANUAL_SOURCE ? { ...task, dueDate: day } : { ...task, plannedDate: day };
+}
+
+/** Lo que el calendario puede cambiar. Un campo ausente no se toca. */
+export type TaskPlan = {
+  day?: CalendarDate | null;
+  /** `null` la deja de todo el día. */
+  startTime?: string | null;
+  durationMinutes?: number;
+};
+
+export function planTask(task: Task, plan: TaskPlan, now: Date): Task {
+  let planned = plan.day === undefined ? task : withDay(task, plan.day);
+  if (plan.startTime !== undefined) {
+    if (plan.startTime !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(plan.startTime)) {
+      throw new TaskValidationError('La hora debe tener el formato HH:MM.', 'horaInicio');
+    }
+    if (plan.startTime !== null && taskDay(planned) === null) {
+      throw new TaskValidationError('Para tener hora, la tarea necesita un día.', 'horaInicio');
+    }
+    planned = {
+      ...planned,
+      startTime: plan.startTime,
+      durationMinutes:
+        plan.startTime === null ? null : (planned.durationMinutes ?? DEFAULT_DURATION),
+    };
+  }
+  if (plan.durationMinutes !== undefined && plan.startTime !== null) {
+    const minutes = plan.durationMinutes;
+    if (!Number.isInteger(minutes) || minutes < DURATION_MIN || minutes > DURATION_MAX) {
+      throw new TaskValidationError(
+        `La duración va de ${DURATION_MIN} a ${DURATION_MAX} minutos.`,
+        'duracionMinutos',
+      );
+    }
+    if (planned.startTime === null) {
+      throw new TaskValidationError('Una tarea sin hora no tiene duración.', 'duracionMinutos');
+    }
+    planned = { ...planned, durationMinutes: minutes };
+  }
+  // Con hora, el día queda fijado aquí: si el servicio mueve su fecha, la hora no se va con ella
+  if (planned.startTime !== null && planned.source !== MANUAL_SOURCE) {
+    planned = { ...planned, plannedDate: taskDay(planned) };
+  }
+  return { ...withoutOrphanTime(planned), updatedAt: now };
+}
+
 export function newTask(input: NewTask): Task {
   const initialStatus = status(input.status);
   return {
@@ -195,12 +306,18 @@ export function newTask(input: NewTask): Task {
     status: initialStatus,
     priority: priority(input.priority),
     dueDate: dueDate(input.dueDate),
+    plannedDate: null,
+    startTime: null,
+    durationMinutes: null,
+    kind: kind(input.kind, input.source),
     categoryId: categoryId(input.categoryId),
     position: input.position,
     completedAt: initialStatus === 'done' ? input.now : null,
     ...origin(input.source, input.externalId),
     externalUrl: externalUrl(input.externalUrl),
     sourceGroup: sourceGroup(input.sourceGroup, input.source),
+    sourceGroupId: sourceGroupId(input.sourceGroupId, input.source),
+    sourceGroupColor: sourceGroupColor(input.sourceGroupColor, input.source),
     subtasks: subtasks(input.subtasks),
     createdAt: input.now,
     updatedAt: input.now,
@@ -209,7 +326,7 @@ export function newTask(input: NewTask): Task {
 
 /** Aplica solo los campos presentes en `changes`. `null` vacía un campo opcional. */
 export function editTask(task: Task, changes: TaskChanges, now: Date): Task {
-  return {
+  const edited: Task = {
     ...task,
     ...(changes.title !== undefined && { title: title(changes.title) }),
     ...(changes.description !== undefined && { description: description(changes.description) }),
@@ -220,9 +337,17 @@ export function editTask(task: Task, changes: TaskChanges, now: Date): Task {
     ...(changes.sourceGroup !== undefined && {
       sourceGroup: sourceGroup(changes.sourceGroup, task.source),
     }),
+    ...(changes.sourceGroupId !== undefined && {
+      sourceGroupId: sourceGroupId(changes.sourceGroupId, task.source),
+    }),
+    ...(changes.sourceGroupColor !== undefined && {
+      sourceGroupColor: sourceGroupColor(changes.sourceGroupColor, task.source),
+    }),
+    ...(changes.kind !== undefined && { kind: kind(changes.kind, task.source) }),
     ...(changes.subtasks !== undefined && { subtasks: subtasks(changes.subtasks) }),
     updatedAt: now,
   };
+  return withoutOrphanTime(changes.day === undefined ? edited : withDay(edited, changes.day));
 }
 
 /**
@@ -235,7 +360,11 @@ export function placeTask(task: Task, nextStatus: string, position: number, now:
   return { ...task, status: target, position, completedAt, updatedAt: now };
 }
 
-/** Vencida: tiene fecha anterior a hoy y no está hecha. */
-export function isOverdue(task: Pick<Task, 'dueDate' | 'status'>, today: CalendarDate): boolean {
-  return task.dueDate !== null && task.dueDate < today && task.status !== 'done';
+/** Vencida: su día es anterior a hoy y no está hecha. */
+export function isOverdue(
+  task: Pick<Task, 'dueDate' | 'plannedDate' | 'status'>,
+  today: CalendarDate,
+): boolean {
+  const day = taskDay(task);
+  return day !== null && day < today && task.status !== 'done';
 }

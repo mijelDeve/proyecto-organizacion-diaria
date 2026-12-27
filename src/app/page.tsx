@@ -5,8 +5,9 @@ import { TasksScreen } from '@/modules/tasks/ui/tasks-screen';
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function TasksPage({ searchParams }: { searchParams: SearchParams }) {
-  const filters = parseTaskFilters(await searchParams);
-  const [board, categoryList] = await Promise.all([
+  const params = await searchParams;
+  const filters = parseTaskFilters(params);
+  const [board, categoryList, linkedTask] = await Promise.all([
     tasks.list({
       date: filters.date,
       categoryId: filters.categoryId,
@@ -17,6 +18,15 @@ export default async function TasksPage({ searchParams }: { searchParams: Search
       allCompleted: filters.allCompleted,
     }),
     categories.list(),
+    // `/?tarea=<id>` (desde el calendario) abre esa tarea
+    typeof params.tarea === 'string' ? tasks.find(params.tarea) : null,
   ]);
-  return <TasksScreen board={board} categories={categoryList} filters={filters} />;
+  return (
+    <TasksScreen
+      board={board}
+      categories={categoryList}
+      filters={filters}
+      linkedTask={linkedTask}
+    />
+  );
 }

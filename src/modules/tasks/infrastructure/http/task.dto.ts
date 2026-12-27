@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { TaskView } from '../../application/task-view';
+import { TASK_KINDS, type TaskKind } from '../../domain/task';
 import { TASK_PRIORITIES } from '../../domain/task-priority';
 import { TASK_STATUSES } from '../../domain/task-status';
 
@@ -21,6 +22,9 @@ export type TaskDto = {
   externalUrl: string | null;
   /** Grupo dentro del origen, por ejemplo el nombre del proyecto. */
   sourceGroup: string | null;
+  sourceGroupId: string | null;
+  sourceGroupColor: string | null;
+  kind: TaskKind;
   createdAt: string;
   updatedAt: string;
 };
@@ -39,6 +43,9 @@ export function toTaskDto(task: TaskView): TaskDto {
     externalId: task.externalId,
     externalUrl: task.externalUrl,
     sourceGroup: task.sourceGroup,
+    sourceGroupId: task.sourceGroupId,
+    sourceGroupColor: task.sourceGroupColor,
+    kind: task.kind,
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
   };
@@ -50,6 +57,7 @@ const text = (max: number) =>
 const uuid = z.uuid({ message: 'Debe ser un UUID.' });
 const status = z.enum(TASK_STATUSES, { message: `Debe ser ${TASK_STATUSES.join(', ')}.` });
 const priority = z.enum(TASK_PRIORITIES, { message: `Debe ser ${TASK_PRIORITIES.join(', ')}.` });
+const kind = z.enum(TASK_KINDS, { message: `Debe ser ${TASK_KINDS.join(' o ')}.` });
 const dueDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Debe tener el formato AAAA-MM-DD.');
 
 /** `source` se deduce de la clave: si llega en el cuerpo se ignora (Zod descarta las claves desconocidas). */
@@ -58,6 +66,9 @@ export const createTaskBody = z.object({
   externalId: text(1000),
   externalUrl: text(5000).nullable().optional(),
   sourceGroup: text(1000).nullable().optional(),
+  sourceGroupId: text(1000).nullable().optional(),
+  sourceGroupColor: text(20).nullable().optional(),
+  kind: kind.optional(),
   description: text(5000).nullable().optional(),
   priority: priority.optional(),
   status: status.optional(),
@@ -71,6 +82,9 @@ export const patchTaskBody = z
     title: text(1000).optional(),
     externalUrl: text(5000).nullable().optional(),
     sourceGroup: text(1000).nullable().optional(),
+    sourceGroupId: text(1000).nullable().optional(),
+    sourceGroupColor: text(20).nullable().optional(),
+    kind: kind.optional(),
     description: text(5000).nullable().optional(),
     priority: priority.optional(),
     status: status.optional(),

@@ -84,11 +84,11 @@ export function groupForList(tasks: TaskView[], today: CalendarDate): TaskGroup[
 
   for (const task of tasks) {
     if (task.status === 'done') done.push(task);
-    else if (task.dueDate === null) undated.push(task);
-    else if (task.dueDate < today) overdue.push(task);
-    else if (task.dueDate === today) dueToday.push(task);
-    else if (task.dueDate === tomorrow) dueTomorrow.push(task);
-    else later.set(task.dueDate, [...(later.get(task.dueDate) ?? []), task]);
+    else if (task.day === null) undated.push(task);
+    else if (task.day < today) overdue.push(task);
+    else if (task.day === today) dueToday.push(task);
+    else if (task.day === tomorrow) dueTomorrow.push(task);
+    else later.set(task.day, [...(later.get(task.day) ?? []), task]);
   }
 
   const groups: TaskGroup[] = [

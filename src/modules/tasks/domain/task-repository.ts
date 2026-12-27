@@ -1,3 +1,4 @@
+import type { CalendarDate } from '@/shared/domain/calendar-date';
 import type { Task } from './task';
 import type { TaskCriteria } from './task-criteria';
 import type { TaskStatus } from './task-status';
@@ -11,6 +12,14 @@ export type SourceTaskQuery = {
   updatedSince?: Date;
   /** Paginación por cursor: las posteriores a esta clave. */
   after?: { updatedAt: Date; id: string };
+  limit: number;
+};
+
+/** Tareas para el calendario, de todos los orígenes y sin hitos, ordenadas por `id`. */
+export type CalendarTaskQuery = {
+  /** Las que tocan esos días (ambos incluidos), o las pendientes sin día. */
+  days: { from: CalendarDate; to: CalendarDate } | 'none';
+  afterId?: string;
   limit: number;
 };
 
@@ -29,6 +38,8 @@ export interface TaskRepository {
   insert(task: Task): Promise<'inserted' | 'duplicate'>;
   /** Guarda los cambios de una tarea existente. Lanza `TaskCategoryNotFoundError` si la categoría no existe. */
   save(task: Task): Promise<void>;
+  /** Guarda solo si nadie la cambió desde `expected`. Comprueba y escribe en una sola operación. */
+  saveIfUnchanged(task: Task, expected: Date): Promise<boolean>;
   /** Devuelve `false` si no existía. */
   delete(id: string): Promise<boolean>;
   /** Menor posición de la columna, sin contar `excludingId`. `null` si está vacía. */
@@ -42,6 +53,7 @@ export interface TaskRepository {
   /** Orígenes distintos de `manual` que tienen alguna tarea, con sus grupos. */
   listExternalSources(): Promise<ExternalSource[]>;
   listBySource(query: SourceTaskQuery): Promise<Task[]>;
+  listForCalendar(query: CalendarTaskQuery): Promise<Task[]>;
 }
 
 /** Agrupa pares (origen, grupo) en orígenes con sus grupos, en orden alfabético. */

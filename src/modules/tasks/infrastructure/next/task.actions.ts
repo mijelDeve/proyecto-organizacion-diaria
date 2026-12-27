@@ -47,8 +47,10 @@ export async function updateTaskAction(taskId: string, input: z.input<typeof tas
     .object({ taskId: id, changes: taskFieldsSchema })
     .safeParse({ taskId, changes: input });
   if (!parsed.success) return invalidInput(parsed.error);
+  // La fecha del formulario es el día de la tarea: el dominio decide si es el planeado o el propio
+  const { dueDate: day, ...changes } = parsed.data.changes;
   return runAction(async () =>
-    done(await tasks.update({ id: parsed.data.taskId, changes: parsed.data.changes })),
+    done(await tasks.update({ id: parsed.data.taskId, changes: { ...changes, day } })),
   );
 }
 

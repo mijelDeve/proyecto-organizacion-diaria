@@ -116,7 +116,10 @@ src/
 | `description` | Opcional, máximo 2000 caracteres |
 | `status` | `todo`, `in_progress`, `done` |
 | `priority` | `low`, `medium`, `high`. Por defecto `medium` |
-| `dueDate` | Fecha de calendario `YYYY-MM-DD` o `null` |
+| `dueDate` | Fecha de calendario `YYYY-MM-DD` o `null`. En una tarea de otro servicio es la fecha que él envía |
+| `plannedDate` | Solo en tareas de otro servicio: el día en que se planea hacerla. El servicio no lo ve ni lo borra |
+| `startTime`, `durationMinutes` | Hora `HH:MM` y duración de 15 a 1440 minutos. Ambas o ninguna, y solo si hay día |
+| `kind` | `task` o `milestone` (hito de otro servicio: no se envía al calendario) |
 | `categoryId` | UUID o `null` |
 | `position` | Orden dentro de la columna del kanban |
 | `completedAt` | Instante o `null` |
@@ -128,7 +131,8 @@ src/
 
 Reglas:
 - Al pasar a `done` se asigna `completedAt`. Al salir de `done` vuelve a `null`.
-- Una tarea está **vencida** si `dueDate` es anterior a hoy y no está en `done`.
+- El **día** de una tarea es `plannedDate` o, si no hay, `dueDate`. Las vistas, los filtros y el formulario usan el día.
+- Una tarea está **vencida** si su día es anterior a hoy y no está en `done`.
 - Una tarea nueva va al inicio de su columna.
 - `update-task` también admite cambiar `status`. Si cambia, la tarea va al inicio de la columna de destino.
 - Las subtareas no cambian el estado de la tarea, ni al revés. Al editar se reemplaza la lista completa.
@@ -278,6 +282,8 @@ Los demás servicios **nunca escriben directamente en las tablas**. Usan la API,
 | `PATCH /api/v1/tasks/{id}` | Actualizar solo los campos enviados |
 | `DELETE /api/v1/tasks/{id}` | Eliminar |
 | `GET /api/v1/categories` | Listar categorías, para conocer sus `id` |
+| `GET /api/v1/eventos` | Solo el calendario: tareas de todos los orígenes por rango, o sin fecha |
+| `PATCH /api/v1/tareas/{id}/planificacion` | Solo el calendario: día, hora, duración y completada |
 
 Ejemplo:
 
@@ -296,7 +302,7 @@ Content-Type: application/json
 ```
 
 Reglas:
-- Cada servicio tiene su propia clave en `API_KEYS`. El `source` se deduce de la clave y se ignora si llega en el cuerpo. `manual` está reservado.
+- Cada servicio tiene su propia clave en `API_KEYS`. El `source` se deduce de la clave y se ignora si llega en el cuerpo. `manual` y `calendario` están reservados: la clave `calendario` solo sirve en las rutas del calendario.
 - Un servicio solo ve y modifica sus propias tareas. Las ajenas responden `404`.
 - `title` y `externalId` son obligatorios al crear. `source` y `externalId` no se pueden modificar.
 - **Crear es idempotente:** repetir un `externalId` devuelve la tarea existente con `200`, sin duplicarla ni cambiarla. Una creación nueva devuelve `201`. Debe cumplirse también con peticiones simultáneas, apoyándose en la restricción única.

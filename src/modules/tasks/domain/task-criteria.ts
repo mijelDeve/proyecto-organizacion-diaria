@@ -1,5 +1,5 @@
 import type { CalendarDate } from '@/shared/domain/calendar-date';
-import { isOverdue, type Task } from './task';
+import { isOverdue, taskDay, type Task } from './task';
 import type { TaskPriority } from './task-priority';
 
 /** Qué tareas muestra cada opción del filtro de fecha. */
@@ -26,22 +26,22 @@ export type TaskCriteria = {
 };
 
 function matchesDate(task: Task, date: DateCriteria): boolean {
+  const day = taskDay(task);
   switch (date.kind) {
     case 'today':
       return (
         isOverdue(task, date.today) ||
-        task.dueDate === date.today ||
+        day === date.today ||
         (task.completedAt !== null && task.completedAt >= date.completedSince)
       );
     case 'upcoming':
       return (
-        isOverdue(task, date.today) ||
-        (task.dueDate !== null && task.dueDate >= date.today && task.dueDate <= date.until)
+        isOverdue(task, date.today) || (day !== null && day >= date.today && day <= date.until)
       );
     case 'on':
-      return task.dueDate === date.date;
+      return day === date.date;
     case 'none':
-      return task.dueDate === null;
+      return day === null;
     case 'all':
       return true;
   }

@@ -299,3 +299,18 @@ test('el panel inferior se cierra deslizando hacia abajo', async ({ page }, test
   await page.mouse.up();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('un enlace del calendario abre la tarea y limpia la dirección', async ({ page, request }) => {
+  const title = `Enlazada ${test.info().project.name}`;
+  const response = await request.post('/api/v1/tasks', {
+    headers: { Authorization: `Bearer ${E2E_API_KEY}` },
+    data: { title, externalId: `enlace-${test.info().project.name}` },
+  });
+  const { data } = await response.json();
+  await page.goto(`/?tarea=${data.id}`);
+  await expect(page.getByRole('dialog').getByLabel('Título', { exact: true })).toHaveValue(title);
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.goto('/?tarea=00000000-0000-4000-8000-000000000000');
+  await expect(page.getByText('La tarea no existe o fue eliminada.')).toBeVisible();
+});

@@ -45,11 +45,28 @@ function errorResponse(error: ApiError): Response {
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
+/** Nombre reservado en `API_KEYS`: esa clave solo sirve para las rutas del calendario. */
+export const CALENDAR_SERVICE = 'calendario';
+
+/** El servicio que llama a la API de tareas. La clave del calendario no sirve aquí. */
+export function authenticate(request: Request): string {
+  const service = identify(request);
+  if (service === CALENDAR_SERVICE)
+    throw new ApiError('unauthorized', 'La clave del calendario no sirve para esta ruta.');
+  return service;
+}
+
+/** Solo el calendario lee las tareas de todos los orígenes y las planifica. */
+export function authenticateCalendar(request: Request): void {
+  if (identify(request) !== CALENDAR_SERVICE)
+    throw new ApiError('unauthorized', 'Esta ruta es solo para el calendario.');
+}
+
 /**
  * Identifica el servicio por su clave (`Authorization: Bearer <clave>`).
  * Compara en tiempo constante contra todas las claves y nunca registra la recibida.
  */
-export function authenticate(request: Request): string {
+function identify(request: Request): string {
   const keys = env().API_KEYS;
   if (keys.size === 0) throw new ApiError('unauthorized', 'La API está desactivada.');
   const header = request.headers.get('authorization') ?? '';
