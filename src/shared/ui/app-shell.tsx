@@ -1,6 +1,7 @@
 import { FolderIcon, ListTodoIcon, RepeatIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { SystemSwitcher } from './system-switcher';
 import { cn } from './utils';
 
 type Section = 'tasks' | 'habits' | 'categories';
@@ -62,6 +63,7 @@ export function AppShell({
           <div className="ml-auto flex items-center gap-2">
             {headerActions}
             {primaryAction}
+            <SystemSwitcher />
           </div>
         </div>
       </header>
@@ -74,7 +76,7 @@ export function AppShell({
         aria-label="Principal"
         className="bg-background/95 fixed inset-x-0 bottom-0 z-30 border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] backdrop-blur md:hidden"
       >
-        <div className="grid h-16 grid-cols-4 items-center">
+        <div className="grid h-16 grid-cols-5 items-center">
           {[tasksNav!, habitsNav!, null, categoriesNav!].map((item) =>
             item === null ? (
               <div key="fab" className="flex justify-center">
@@ -95,6 +97,10 @@ export function AppShell({
               </Link>
             ),
           )}
+          <SystemSwitcher
+            withLabel
+            className="pressable size-full flex-col gap-0.5 rounded-none text-xs hover:bg-transparent"
+          />
         </div>
       </nav>
     </div>
